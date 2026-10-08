@@ -8,11 +8,11 @@ import AssuranceDashboard, { AssuranceSubTab } from './components/AssuranceDashb
 import ProvisioningDashboard, { generate2026Q1Data, mapRowsToProvisioning, mapIndibizzRowsToProvisioning } from './components/ProvisioningDashboard';
 import QEDashboard from './components/QEDashboard';
 import TechnicianDashboard from './components/TechnicianDashboard';
+import AdoDashboard from './components/AdoDashboard';
 import KelolaDataDashboard from './components/KelolaDataDashboard';
 import LoginPage from './components/LoginPage';
 import WelcomePage from './components/WelcomePage';
 import ExecutivePdfReportModal from './components/ExecutivePdfReportModal';
-import SidebarBorderBeam from './components/SidebarBorderBeam';
 import { rawProvisioningData, ProvisioningRow } from './data/provisioningStats';
 import { fallbackIndibizzData } from './data/indibizzFallbackData';
 import { parseCSV } from './lib/googleSheets';
@@ -55,6 +55,8 @@ import {
   Award,
   FileSpreadsheet,
   FileDown,
+  Compass,
+  Swords,
 } from 'lucide-react';
 
 // Helper to scale/adjust performance dashboard data based on active month
@@ -235,8 +237,8 @@ export default function App() {
   // Main dashboard state
   const [dataState, setDataState] = useState<PerformanceDashboardData>(mockPerformanceData);
   const [activeRegional, setActiveRegional] = useState<Regional>('All');
-  type AppTab = 'business' | 'assurance' | 'provisioning' | 'qe' | 'technician' | 'kelola-data';
-  const [activeTab, setActiveTab] = useState<AppTab>('business');
+  type AppTab = 'business' | 'assurance' | 'provisioning' | 'qe' | 'technician' | 'ado' | 'kelola-data';
+  const [activeTab, setActiveTab] = useState<AppTab>('ado');
 
   // Sidebar navigation state (collapse/expand, hide/unhide)
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() => {
@@ -291,6 +293,7 @@ export default function App() {
   const [assuranceSubTab, setAssuranceSubTab] = useState<AssuranceSubTab>('kpi_imbal_jasa');
   const [qeSubTab, setQeSubTab] = useState<'main' | 'detail'>('main');
   const [technicianSubTab, setTechnicianSubTab] = useState<'leaderboard' | 'progress'>('leaderboard');
+  const [adoSubTab, setAdoSubTab] = useState<'all' | 'peta' | 'teknisi' | 'battlemap'>('all');
   const [businessSubTab, setBusinessSubTab] = useState<'kpi' | 'trend' | 'portfolio'>('kpi');
   const [kelolaDataSubTab, setKelolaDataSubTab] = useState<'sheets' | 'indicators' | 'users'>('sheets');
   const [showPdfModal, setShowPdfModal] = useState<boolean>(false);
@@ -302,6 +305,7 @@ export default function App() {
     provisioning: false,
     qe: false,
     technician: false,
+    ado: true,
     'kelola-data': false,
   });
 
@@ -314,6 +318,7 @@ export default function App() {
       provisioning: tabKey === 'provisioning' ? autoExpandSubMenu : false,
       qe: tabKey === 'qe' ? autoExpandSubMenu : false,
       technician: tabKey === 'technician' ? autoExpandSubMenu : false,
+      ado: tabKey === 'ado' ? autoExpandSubMenu : false,
       'kelola-data': tabKey === 'kelola-data' ? autoExpandSubMenu : false,
     });
   };
@@ -334,6 +339,7 @@ export default function App() {
           provisioning: menuKey === 'provisioning',
           qe: menuKey === 'qe',
           technician: menuKey === 'technician',
+          ado: menuKey === 'ado',
           'kelola-data': menuKey === 'kelola-data',
         };
       } else {
@@ -638,9 +644,6 @@ export default function App() {
           onMouseLeave={resetAutoHideTimer}
           onClick={resetAutoHideTimer}
         >
-          {/* Animasi Garis Merah Laser Berjalan di Outerline Kanan Sidebar */}
-          <SidebarBorderBeam />
-
           {/* Sidebar Top Header with Arrow Button to HIDE or UNHIDE (Cukup Tanda Panah Saja) */}
           <div className={`p-3 border-b border-slate-200/90 flex items-center ${isSidebarOpen ? 'justify-between' : 'justify-center'} bg-slate-200/50 sticky top-0 z-10 backdrop-blur-xs min-h-[57px]`}>
             {isSidebarOpen && (
@@ -738,6 +741,20 @@ export default function App() {
                 id="sidebar-collapsed-icon-technician"
               >
                 <Users className="w-5 h-5" />
+              </button>
+
+              {/* Icon 6: ADO Branch Madiun */}
+              <button
+                onClick={() => handleNavigateTab('ado')}
+                className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all cursor-pointer group relative ${
+                  activeTab === 'ado'
+                    ? 'bg-red-600 text-white shadow-md shadow-red-600/25 ring-2 ring-red-600/30'
+                    : 'bg-white text-slate-700 hover:bg-red-50 hover:text-red-600 border border-slate-300/90 shadow-2xs'
+                }`}
+                title="ADO Branch Madiun (Peta Wilayah Sektor, Teknisi & Battle Map ISP)"
+                id="sidebar-collapsed-icon-ado"
+              >
+                <Compass className="w-5 h-5" />
               </button>
 
               {/* Icon 6: Kelola Data (Khusus OWNER) */}
@@ -918,6 +935,21 @@ export default function App() {
                     >
                       <Award className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'assurance' && assuranceSubTab === 'kpi_imbal_jasa' ? 'text-red-600' : 'text-slate-400'}`} />
                       <span className="truncate text-[11px] leading-tight">KPI Assurance</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        handleNavigateTab('assurance');
+                        setAssuranceSubTab('kpi_pi_laten');
+                      }}
+                      className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg text-left text-xs transition-all cursor-pointer ${
+                        activeTab === 'assurance' && assuranceSubTab === 'kpi_pi_laten'
+                          ? 'bg-red-50 text-red-700 font-bold border border-red-200/60 shadow-2xs'
+                          : 'text-slate-600 hover:bg-white hover:text-slate-900 font-medium border border-transparent'
+                      }`}
+                      id="sidebar-subtab-kpi-pi-laten"
+                    >
+                      <Layers className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'assurance' && assuranceSubTab === 'kpi_pi_laten' ? 'text-red-600' : 'text-slate-400'}`} />
+                      <span className="truncate text-[11px] leading-tight">KPI PI LATEN</span>
                     </button>
                     <button
                       onClick={() => {
@@ -1222,6 +1254,88 @@ export default function App() {
                 )}
               </div>
 
+              {/* Item 6: ADO Branch Madiun */}
+              <div className={`rounded-xl overflow-hidden transition-all border ${
+                activeTab === 'ado'
+                  ? 'border-red-300 bg-white shadow-xs'
+                  : 'border-slate-300/80 bg-white hover:border-slate-400 hover:shadow-xs'
+              }`}>
+                <div className="flex items-center justify-between p-1.5 gap-1.5">
+                  <button
+                    onClick={() => handleNavigateTab('ado')}
+                    className={`flex-1 min-w-0 flex items-center space-x-2.5 px-2.5 py-2 rounded-lg text-left transition-all group cursor-pointer ${
+                      activeTab === 'ado'
+                        ? 'bg-red-600 text-white shadow-xs font-bold'
+                        : 'text-slate-700 hover:bg-slate-100/90 hover:text-slate-950 font-medium'
+                    }`}
+                    id="sidebar-tab-ado"
+                  >
+                    <div className={`p-2 rounded-lg shrink-0 transition-colors ${
+                      activeTab === 'ado' ? 'bg-red-700/60 text-white' : 'bg-slate-100 text-slate-600 shadow-2xs group-hover:text-red-600 group-hover:bg-red-50'
+                    }`}>
+                      <Compass className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-bold truncate leading-tight">ADO Branch Madiun</div>
+                      <div className={`text-[10px] leading-tight truncate mt-0.5 ${activeTab === 'ado' ? 'text-red-100' : 'text-slate-400'}`}>
+                        Peta Sektor, Teknisi & Battle Map
+                      </div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => toggleMenuExpand('ado', e)}
+                    className={`w-8 h-8 flex items-center justify-center rounded-lg shrink-0 transition-all cursor-pointer ${
+                      activeTab === 'ado'
+                        ? 'bg-red-700/40 hover:bg-red-700 text-white border border-red-500/40'
+                        : 'bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-800 border border-slate-300 shadow-2xs'
+                    }`}
+                    title={expandedMenus.ado ? 'Sembunyikan Sub Halaman (-)' : 'Tampilkan Sub Halaman (+)'}
+                  >
+                    {expandedMenus.ado ? (
+                      <Minus className="w-3.5 h-3.5" />
+                    ) : (
+                      <Plus className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
+
+                {expandedMenus.ado && (
+                  <div className="px-2 py-1.5 space-y-1 bg-slate-50/70 border-t border-slate-100">
+                    <button
+                      onClick={() => {
+                        handleNavigateTab('ado');
+                        setAdoSubTab('peta');
+                        scrollToSection('ado-section-map');
+                      }}
+                      className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg text-left text-xs transition-all cursor-pointer ${
+                        activeTab === 'ado' && adoSubTab === 'peta'
+                          ? 'bg-red-50 text-red-700 font-bold border border-red-200/60 shadow-2xs'
+                          : 'text-slate-600 hover:bg-white hover:text-slate-900 font-medium border border-transparent'
+                      }`}
+                    >
+                      <Globe className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'ado' && adoSubTab === 'peta' ? 'text-red-600' : 'text-slate-400'}`} />
+                      <span className="truncate text-[11px] leading-tight">Peta Wilayah & Kecamatan</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        handleNavigateTab('ado');
+                        setAdoSubTab('battlemap');
+                        scrollToSection('ado-section-battlemap');
+                      }}
+                      className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg text-left text-xs transition-all cursor-pointer ${
+                        activeTab === 'ado' && adoSubTab === 'battlemap'
+                          ? 'bg-red-50 text-red-700 font-bold border border-red-200/60 shadow-2xs'
+                          : 'text-slate-600 hover:bg-white hover:text-slate-900 font-medium border border-transparent'
+                      }`}
+                    >
+                      <Swords className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'ado' && adoSubTab === 'battlemap' ? 'text-red-600' : 'text-slate-400'}`} />
+                      <span className="truncate text-[11px] leading-tight">Battle Map Kompetitor ISP</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
               {/* Item 6: Kelola Data (Khusus OWNER) */}
               {isOwner && (
                 <div className={`rounded-xl overflow-hidden transition-all border ${
@@ -1365,6 +1479,8 @@ export default function App() {
                 {activeTab === 'assurance' && (
                   assuranceSubTab === 'kpi_imbal_jasa'
                     ? '🏆 Performansi Assurance - KPI Assurance'
+                    : assuranceSubTab === 'kpi_pi_laten'
+                    ? '🏆 Performansi Assurance - KPI PI LATEN'
                     : assuranceSubTab === 'ticket_perf'
                     ? '🛠️ Ringkasan & Agregasi Tiket'
                     : assuranceSubTab === 'operations'
@@ -1378,6 +1494,7 @@ export default function App() {
                 {activeTab === 'provisioning' && '📦 Performansi Provisioning'}
                 {activeTab === 'qe' && '🛡️ Evaluasi QE Service Area'}
                 {activeTab === 'technician' && '👷 Produktivitas, Rating & Leaderboard Teknisi Lapangan'}
+                {activeTab === 'ado' && '🗺️ ADO Branch Madiun — Peta Sektor, Teknisi & Battle Map Kompetitor'}
                 {activeTab === 'kelola-data' && '🗄️ Kelola Data, Link Spreadsheet & All Indikator Data'}
               </span>
             </h2>
@@ -1403,6 +1520,8 @@ export default function App() {
                     ? 'QE Mutu'
                     : activeTab === 'technician'
                     ? 'Teknisi'
+                    : activeTab === 'ado'
+                    ? 'ADO Madiun'
                     : 'Kelola Data'
                 })
               </span>
@@ -1492,6 +1611,13 @@ export default function App() {
             />
           )}
 
+          {activeTab === 'ado' && (
+            <AdoDashboard
+              activeSubTab={adoSubTab}
+              setActiveSubTab={setAdoSubTab}
+            />
+          )}
+
           {activeTab === 'kelola-data' && isOwner && (
             <KelolaDataDashboard 
               currentUser={currentUser}
@@ -1541,6 +1667,8 @@ export default function App() {
             ? qeSubTab
             : activeTab === 'technician'
             ? technicianSubTab
+            : activeTab === 'ado'
+            ? adoSubTab
             : kelolaDataSubTab
         }
         activeRegional={activeRegional}

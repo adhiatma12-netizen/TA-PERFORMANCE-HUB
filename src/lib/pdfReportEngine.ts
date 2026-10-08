@@ -3,7 +3,7 @@ import { Regional, RegionalPerformanceData, PerformanceDashboardData, Technician
 import { ProvisioningRow } from '../data/provisioningStats';
 import { SPREADSHEET_SOURCES } from '../data/spreadsheetColumnDetails';
 
-export type AppDomainTab = 'business' | 'assurance' | 'provisioning' | 'qe' | 'technician' | 'kelola-data';
+export type AppDomainTab = 'business' | 'assurance' | 'provisioning' | 'qe' | 'technician' | 'ado' | 'kelola-data';
 
 export interface ColumnDef {
   header: string;
@@ -503,6 +503,98 @@ export function getDomainReportData(
           ['1', 'Reward Bulanan "Teknisi Teladan"', 'Pemberian apresiasi sertifikat & bonus bagi Top 5 Teknisi', 'Bulanan', 'Manajemen Regional & HC'],
           ['2', 'Re-Sertifikasi Fusion Splicing & K3', '100% teknisi lulus uji standar keselamatan tiang', '2 Bulan', 'QE & Tim K3'],
           ['3', 'Re-Routing Penugasan Cerdas', 'Pangkas waktu tempuh teknisi via algoritma peta rute', '1 Bulan', 'IT Developer & Dispatcher'],
+        ],
+      },
+    };
+  }
+
+  // 5B. ADO BRANCH MADIUN DOMAIN
+  if (domain === 'ado') {
+    return {
+      domainKey: 'ado',
+      domainTitle: 'RESUME ANALISIS DAERAH OPERASI (ADO) & BATTLE MAP KOMPETITOR BRANCH MADIUN',
+      domainBadge: 'Domain: ADO Branch Madiun (7 SA • 16 Sektor)',
+      activeSubTabName: 'Peta Sektor, Teknisi Prov/Assu & Battle Map ISP',
+      executiveSummary: `Analisis Daerah Operasi (ADO) Branch Madiun mencakup 7 Service Area (Madiun, Magetan, Ponorogo, Trenggalek, Kediri, Pare, Nganjuk) yang terbagi ke dalam 16 Sektor Operasional dengan total kekuatan 146 Teknisi (42 Teknisi Provisioning & 104 Teknisi Assurance) yang dikelola bersama 3 Mitra Pelaksana: Telkom Akses (9 Sektor / 63 Teknisi), PT. GTI (5 Sektor / 64 Teknisi), dan PT. DKU (2 Sektor / 19 Teknisi). Dari sisi persaingan penyedia jaringan ISP, terdapat 6 Sektor berstatus RED ZONE (persaingan ketat dengan Biznet Home, ICONNET, dan MyRepublic), 9 Sektor AMBER ZONE, dan 1 Sektor GREEN ZONE (Pacitan).`,
+      kpiCards: [
+        { title: 'Cakupan Wilayah ADO', val: '7 SA / 16 Sektor', sub: '129 Kecamatan Riil Terpetakan', status: 'good' },
+        { title: 'Teknisi Provisioning', val: '42 Personel', sub: 'TA: 14 • DKU: 7 • GTI: 21', status: 'good' },
+        { title: 'Teknisi Assurance', val: '104 Personel', sub: 'TA: 49 • DKU: 12 • GTI: 43', status: 'good' },
+        { title: 'Battle Map ISP', val: '6 Red Zone', sub: '9 Amber Zone • 1 Green Zone', status: 'warn' },
+      ],
+      kpiTable: {
+        columns: [
+          { header: 'No', width: 10, align: 'center' },
+          { header: 'Service Area (SA)', width: 45, align: 'left' },
+          { header: 'Teknisi Prov', width: 28, align: 'right' },
+          { header: 'Teknisi Assu', width: 28, align: 'right' },
+          { header: 'Total Teknisi', width: 30, align: 'center' },
+          { header: 'Mitra Pelaksana', width: 41, align: 'center' },
+        ],
+        rows: [
+          ['1', 'SA MADIUN (Madiun 1, 2, 3)', '6', '15', '21 Teknisi', 'TELKOM AKSES'],
+          ['2', 'SA MAGETAN (Magetan, Ngawi)', '7', '12', '19 Teknisi', 'PT. DKU'],
+          ['3', 'SA PONOROGO (Pacitan, Ponorogo 1, 2)', '4', '23', '27 Teknisi', 'TELKOM AKSES'],
+          ['4', 'SA TRENGGALEK (Trenggalek)', '2', '6', '8 Teknisi', 'PT. GTI'],
+          ['5', 'SA KEDIRI (Kediri, Mojoroto, Ngadiluwih)', '8', '22', '30 Teknisi', 'TELKOM AKSES'],
+          ['6', 'SA PARE (Gurah, Pare)', '7', '11', '18 Teknisi', 'PT. GTI'],
+          ['7', 'SA NGANJUK (Nganjuk, Warujayeng)', '8', '15', '23 Teknisi', 'PT. GTI'],
+        ],
+      },
+      supportingTable: {
+        title: 'Tabel Pendukung: Battle Map Kompetitor ISP & Sebaran Teknisi per Sektor (16 Sektor)',
+        description: 'Rincian jumlah teknisi Provisioning, Assurance, status zona kompetisi, dan kompetitor utama di 16 sektor.',
+        columns: [
+          { header: 'Sektor (SA)', width: 40, align: 'left' },
+          { header: 'Mitra', width: 28, align: 'left' },
+          { header: 'Prov / Assu', width: 26, align: 'center' },
+          { header: 'Zona Battle', width: 28, align: 'center' },
+          { header: 'Kompetitor Dominan', width: 60, align: 'left' },
+        ],
+        rows: [
+          ['MADIUN 1 (Madiun)', 'TELKOM AKSES', '2 / 7 (9)', 'RED ZONE', 'Biznet Home, ICONNET, MyRepublic'],
+          ['MADIUN 2 (Madiun)', 'TELKOM AKSES', '2 / 3 (5)', 'AMBER ZONE', 'ICONNET, Biznet Caruban, RT/RW Net'],
+          ['MADIUN 3 (Madiun)', 'TELKOM AKSES', '2 / 5 (7)', 'AMBER ZONE', 'ICONNET, Biznet Maospati'],
+          ['MAGETAN (Magetan)', 'PT. DKU', '3 / 5 (8)', 'AMBER ZONE', 'ICONNET, Biznet Magetan'],
+          ['NGAWI (Magetan)', 'PT. DKU', '4 / 7 (11)', 'AMBER ZONE', 'Biznet Home, ICONNET, RT/RW Net'],
+          ['PACITAN (Ponorogo)', 'TELKOM AKSES', '2 / 8 (10)', 'GREEN ZONE', 'ICONNET, ISP Lokal Pesisir'],
+          ['PONOROGO 1 (Ponorogo)', 'TELKOM AKSES', '1 / 8 (9)', 'RED ZONE', 'Biznet Home, ICONNET'],
+          ['PONOROGO 2 (Ponorogo)', 'TELKOM AKSES', '1 / 7 (8)', 'AMBER ZONE', 'ICONNET, RT/RW Net Pesantren'],
+          ['TRENGGALEK (Trenggalek)', 'PT. GTI', '2 / 6 (8)', 'AMBER ZONE', 'Biznet Home, ICONNET'],
+          ['KEDIRI (Kediri)', 'TELKOM AKSES', '5 / 8 (13)', 'RED ZONE', 'Biznet, MyRepublic, First Media, ICONNET'],
+          ['MOJOROTO (Kediri)', 'TELKOM AKSES', '2 / 8 (10)', 'RED ZONE', 'MyRepublic, Biznet, ICONNET'],
+          ['NGADILUWIH (Kediri)', 'TELKOM AKSES', '1 / 6 (7)', 'AMBER ZONE', 'Biznet Jalur Nasional, ICONNET'],
+          ['GURAH (Pare)', 'PT. GTI', '2 / 4 (6)', 'AMBER ZONE', 'ICONNET, Biznet, RT/RW Net'],
+          ['PARE (Pare)', 'PT. GTI', '5 / 7 (12)', 'RED ZONE', 'Biznet Metronet, ICONNET, ISP Lokal'],
+          ['NGANJUK (Nganjuk)', 'PT. GTI', '4 / 8 (12)', 'RED ZONE', 'Biznet Home, ICONNET'],
+          ['WARUJAYENG (Nganjuk)', 'PT. GTI', '4 / 7 (11)', 'AMBER ZONE', 'Biznet Kertosono, ICONNET'],
+        ],
+      },
+      evaluasiTeknis: [
+        { point: '1. Keseimbangan Alokasi Teknisi Provisioning (42) vs Assurance (104)', desc: 'Rasio 71.2% Assurance dibanding 28.8% Provisioning sangat tepat untuk menjaga base pelanggan eksisting di wilayah geografis luas seperti Pacitan, Ponorogo, dan Ngawi.' },
+        { point: '2. Konsentrasi Teknisi PSB di Red Zone Pertumbuhan Tinggi', desc: 'Penempatan 5 teknisi Provisioning di Sektor Kediri dan 5 teknisi di Sektor Pare mempercepat pemenuhan order pasang baru di titik kompetisi terpadat.' },
+      ],
+      evaluasiNonTeknis: [
+        { point: '1. Strategi Menghadapi Agresivitas Harga ICONNET & Biznet', desc: 'Di 6 Sektor Red Zone (Madiun 1, Ponorogo 1, Kediri, Mojoroto, Pare, Nganjuk), diferensiasi layanan bertumpu pada kecepatan penanganan gangguan < 6 jam dan paket bundling Indibizz.' },
+        { point: '2. Penetrasi Paket EZnet di Wilayah Pinggiran (Anti RT/RW Net)', desc: 'Untuk membendung RT/RW Net ilegal/lokal di kecamatan sub-urban (Ponorogo 2, Ngadiluwih, Pacitan, Madiun 2), penetrasi produk terjangkau sangat efektif.' },
+      ],
+      rcaItems: [
+        { pillar: 'COMPETITOR PRICE WAR', badge: '40% Tantangan', causes: ['Tarif promo kompetitor Rp 239rb - Rp 250rb untuk 35-50 Mbps di klaster perumahan padat.', 'Maraknya voucher wifi & RT/RW Net murah di desa pinggiran.'] },
+        { pillar: 'GEOGRAPHIC SPREAD', badge: '35% Tantangan', causes: ['Topografi pegunungan di Pacitan, Trenggalek, dan Ponorogo Selatan memperpanjang jarak tempuh teknisi.', 'Sektor dengan 1 teknisi Provisioning (Ponorogo 1, Ponorogo 2, Ngadiluwih) memerlukan backup lintas sektor saat lonjakan order.'] },
+        { pillar: 'INFRASTRUCTURE ROW', badge: '25% Tantangan', causes: ['Kompetitor utilitas memanfaatkan tiang eksisting untuk ekspansi cepat ke perumahan baru.'] },
+      ],
+      actionPlanTable: {
+        columns: [
+          { header: 'No', width: 8, align: 'center' },
+          { header: 'Strategi Operasi & Battle Map', width: 55, align: 'left' },
+          { header: 'Target Wilayah & Capaian', width: 45, align: 'left' },
+          { header: 'Timeline', width: 28, align: 'center' },
+          { header: 'PIC Pelaksana', width: 46, align: 'left' },
+        ],
+        rows: [
+          ['1', 'Program Same-Day PSB & Zero Repeat Trouble', '6 Sektor Red Zone (Kediri, Mojoroto, Pare, Madiun 1, Nganjuk, Ponorogo 1)', 'Setiap Hari', 'Telkom Akses & PT. GTI'],
+          ['2', 'Akuisisi Indibizz Ruko & Kampung Inggris', 'Sektor Pare, Kota Kediri & Kota Madiun', 'Triwulan berjalan', 'Sales B2B & Tim PSB'],
+          ['3', 'Fleksibilitas Cross-Support Teknisi Sektor', 'Backup PSB Ponorogo 1-2 & Ngadiluwih saat peak order', 'Mingguan', 'Koordinator SA & Mitra'],
         ],
       },
     };

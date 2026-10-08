@@ -2836,7 +2836,7 @@ export default function ProvisioningDashboard({
                   />
                 </div>
                 <p className="text-xs text-slate-500 mt-1">
-                  Dalam 1 garis batang menampilkan grafik per segment layanan (warna berbeda per segmen), dilengkapi kurva Success Rate (%) untuk tahun {selectedYear}.
+                  Dalam 1 garis batang menampilkan komposisi per segmen layanan, keterangan Total WO &amp; Realisasi PS/RE di dalam batang, serta kurva Success Rate (%) tahun {selectedYear}.
                 </p>
               </div>
 
@@ -2859,8 +2859,8 @@ export default function ProvisioningDashboard({
               </div>
             </div>
             
-            {/* Segment Legend with Distinct Colors */}
-            <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
+            {/* Segment Legend with Distinct Colors & In-Bar Badge Info */}
+            <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-slate-100">
               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">Segmen Layanan:</span>
               {activeSegmentsToShow.map((seg, idx) => {
                 const colorInfo = getSegmentColorInfo(seg, idx);
@@ -2871,25 +2871,60 @@ export default function ProvisioningDashboard({
                   </div>
                 );
               })}
-              <div className="flex items-center space-x-1.5 bg-indigo-50/70 px-2 py-0.5 rounded-md border border-indigo-200/50 ml-auto">
-                <span className="w-3 h-0.5 bg-indigo-500 block relative">
-                  <span className="absolute left-1/2 -top-1 w-2 h-2 rounded-full bg-indigo-500 -translate-x-1/2" />
-                </span>
-                <span className="text-[11px] text-indigo-700 font-semibold">Success Rate (%)</span>
+              <div className="flex items-center space-x-2 ml-auto flex-wrap gap-y-1">
+                <div className="flex items-center space-x-1.5 bg-slate-900 text-white px-2.5 py-0.5 rounded-md border border-slate-700 text-[10px] font-mono">
+                  <span className="text-rose-300 font-extrabold">WO:</span>
+                  <span className="text-white font-bold">Total WO</span>
+                  <span className="text-slate-500">|</span>
+                  <span className="text-emerald-300 font-extrabold">PS/RE:</span>
+                  <span className="text-emerald-400 font-bold">Realisasi</span>
+                </div>
+                <div className="flex items-center space-x-1.5 bg-indigo-50/70 px-2 py-0.5 rounded-md border border-indigo-200/50">
+                  <span className="w-3 h-0.5 bg-indigo-500 block relative">
+                    <span className="absolute left-1/2 -top-1 w-2 h-2 rounded-full bg-indigo-500 -translate-x-1/2" />
+                  </span>
+                  <span className="text-[11px] text-indigo-700 font-semibold">Success Rate (%)</span>
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="h-64 w-full flex-1">
+          <div className="h-80 sm:h-96 min-h-[340px] w-full flex-1">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart
                 data={monthlyAggregates}
-                margin={{ top: 10, right: -5, left: -10, bottom: 0 }}
+                margin={{ top: 18, right: 4, left: -4, bottom: 4 }}
+                barCategoryGap="12%"
               >
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
-                <XAxis dataKey="bulanName" tick={{ fill: '#64748B', fontSize: 10, fontWeight: 'bold' }} axisLine={false} tickLine={false} />
-                <YAxis yAxisId="left" tick={{ fill: '#64748B', fontSize: 10 }} axisLine={false} tickLine={false} name="Volume WO/RE" />
-                <YAxis yAxisId="right" orientation="right" tick={{ fill: '#64748B', fontSize: 10 }} axisLine={false} tickLine={false} domain={[0, 100]} name="Rate %" />
+                <XAxis
+                  dataKey="bulanName"
+                  interval={0}
+                  tick={{ fill: '#475569', fontSize: 10.5, fontWeight: 'bold' }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickMargin={6}
+                />
+                <YAxis
+                  yAxisId="left"
+                  width={42}
+                  domain={[0, (dataMax: number) => Math.max(10, Math.ceil(dataMax * 1.12))]}
+                  tick={{ fill: '#64748B', fontSize: 10 }}
+                  axisLine={false}
+                  tickLine={false}
+                  name="Volume WO/RE"
+                />
+                <YAxis
+                  yAxisId="right"
+                  orientation="right"
+                  width={38}
+                  tickFormatter={(v) => `${v}%`}
+                  tick={{ fill: '#64748B', fontSize: 10 }}
+                  axisLine={false}
+                  tickLine={false}
+                  domain={[0, 100]}
+                  name="Rate %"
+                />
                 <Tooltip
                   content={
                     <CustomMonthlySegmentTooltip
@@ -2900,24 +2935,144 @@ export default function ProvisioningDashboard({
                   }
                 />
 
-                {/* 1 SINGLE BAR PER MONTH: STACKED BY SEGMENT WITH BLACK BORDER OUTLINE */}
-                {activeSegmentsToShow.map((seg, idx) => {
-                  const dataKey = monthlyChartMetric === 'WO' ? seg : `re_${seg}`;
-                  const colorInfo = getSegmentColorInfo(seg, idx);
-                  return (
-                    <Bar
-                      key={seg}
-                      yAxisId="left"
-                      dataKey={dataKey}
-                      stackId="psbSegmentBar"
-                      fill={colorInfo.color}
-                      stroke="#000000"
-                      strokeWidth={1}
-                      name={seg}
-                      maxBarSize={34}
-                    />
-                  );
-                })}
+                {/* 1 SINGLE BAR PER MONTH: STACKED BY SEGMENT WITH BLACK BORDER & IN-BAR TOTAL WO + REALISASI PS/RE */}
+                <Bar
+                  yAxisId="left"
+                  dataKey={monthlyChartMetric === 'WO' ? 'totalWO' : 'totalRE'}
+                  name={monthlyChartMetric === 'WO' ? 'Volume WO (PSB)' : 'Realisasi (PS/RE)'}
+                  maxBarSize={48}
+                  isAnimationActive={false}
+                  shape={(barProps: any) => {
+                    const { x, y, width, height, payload } = barProps;
+                    if (!payload || !width || width <= 0 || !height || height <= 0) {
+                      return <g />;
+                    }
+                    const totalBarVal = monthlyChartMetric === 'WO' ? (payload.totalWO || 0) : (payload.totalRE || 0);
+                    if (totalBarVal <= 0) {
+                      return <g />;
+                    }
+
+                    // 1. Compute stacked segment rectangles from bottom (y + height) to top (y)
+                    const nonZeroSegments = activeSegmentsToShow
+                      .map((seg, idx) => {
+                        const val = monthlyChartMetric === 'WO' ? (payload[seg] || 0) : (payload[`re_${seg}`] || 0);
+                        const colorInfo = getSegmentColorInfo(seg, idx);
+                        return { seg, val, color: colorInfo.color };
+                      })
+                      .filter((s) => s.val > 0);
+
+                    let currentBottomY = y + height;
+                    const segmentRects = nonZeroSegments.map((s, sIdx) => {
+                      const isTop = sIdx === nonZeroSegments.length - 1;
+                      const rawH = (s.val / totalBarVal) * height;
+                      const segY = isTop ? y : currentBottomY - rawH;
+                      const segH = Math.max(0, currentBottomY - segY);
+                      currentBottomY = segY;
+                      return (
+                        <rect
+                          key={s.seg}
+                          x={x}
+                          y={segY}
+                          width={width}
+                          height={segH}
+                          fill={s.color}
+                          stroke="#000000"
+                          strokeWidth={1}
+                        />
+                      );
+                    });
+
+                    // 2. Render neat in-bar badge for Total WO and Realisasi PS/RE
+                    const cx = x + width / 2;
+                    const badgeW = Math.min(Math.max(width - 4, 34), 46);
+                    const badgeH = 50;
+                    const badgeX = cx - badgeW / 2;
+                    // Position inside lower portion of the bar so all months align neatly, or just above if bar is very short
+                    const badgeY =
+                      height >= badgeH + 10
+                        ? y + height - badgeH - 6
+                        : Math.max(2, y - badgeH - 4);
+
+                    const labelFontSize = badgeW >= 38 ? 7 : 6.5;
+                    const valueFontSize = badgeW >= 38 ? 9.5 : 8.5;
+
+                    return (
+                      <g>
+                        {segmentRects}
+                        <g className="pointer-events-none">
+                          <rect
+                            x={badgeX}
+                            y={badgeY}
+                            width={badgeW}
+                            height={badgeH}
+                            rx={5}
+                            fill="#0F172A"
+                            fillOpacity={0.9}
+                            stroke="#334155"
+                            strokeWidth={1}
+                          />
+                          {/* Total WO Section */}
+                          <text
+                            x={cx}
+                            y={badgeY + 9.5}
+                            textAnchor="middle"
+                            fill="#FCA5A5"
+                            fontSize={labelFontSize}
+                            fontWeight="800"
+                            style={{ letterSpacing: '0.02em' }}
+                          >
+                            WO
+                          </text>
+                          <text
+                            x={cx}
+                            y={badgeY + 20.5}
+                            textAnchor="middle"
+                            fill="#FFFFFF"
+                            fontSize={valueFontSize}
+                            fontWeight="900"
+                            fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+                          >
+                            {(payload.totalWO ?? 0).toLocaleString('id-ID')}
+                          </text>
+
+                          {/* Divider Line */}
+                          <line
+                            x1={badgeX + 3}
+                            y1={badgeY + 25}
+                            x2={badgeX + badgeW - 3}
+                            y2={badgeY + 25}
+                            stroke="#475569"
+                            strokeWidth={0.8}
+                          />
+
+                          {/* Realisasi PS/RE Section */}
+                          <text
+                            x={cx}
+                            y={badgeY + 34.5}
+                            textAnchor="middle"
+                            fill="#6EE7B7"
+                            fontSize={labelFontSize}
+                            fontWeight="800"
+                            style={{ letterSpacing: '0.02em' }}
+                          >
+                            PS/RE
+                          </text>
+                          <text
+                            x={cx}
+                            y={badgeY + 45.5}
+                            textAnchor="middle"
+                            fill="#34D399"
+                            fontSize={valueFontSize}
+                            fontWeight="900"
+                            fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+                          >
+                            {(payload.totalRE ?? 0).toLocaleString('id-ID')}
+                          </text>
+                        </g>
+                      </g>
+                    );
+                  }}
+                />
 
                 <Line
                   yAxisId="right"

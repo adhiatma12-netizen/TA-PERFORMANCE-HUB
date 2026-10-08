@@ -11,6 +11,7 @@ import {
   ArrowRight,
   LogOut,
   Layers,
+  Compass,
 } from 'lucide-react';
 import { useLanguage, HeaderLanguageSwitcher } from '../lib/i18n';
 
@@ -35,6 +36,21 @@ export default function WelcomePage({
   const isEn = language === 'en';
 
   const modules = [
+    {
+      id: 'ado',
+      title: isEn ? 'ADO Branch Madiun (Operations & Battle Map)' : 'ADO Branch Madiun (Analisis Daerah Operasi)',
+      category: isEn ? '7 SA • 16 Sectors • ISP Battle Map' : '7 SA • 16 Sektor • Battle Map ISP',
+      icon: Compass,
+      themeColor: 'red',
+      iconBg: 'bg-red-50 text-red-600 border-red-200',
+      badgeBg: 'bg-red-50 text-red-700 border-red-200',
+      summary: isEn
+        ? 'Real city/sub-district (Kecamatan) operational map across 16 sectors in Madiun Branch, Provisioning (42) & Assurance (104) technician roster, and ISP competitor battle map.'
+        : 'Peta riil kota/kecamatan di 16 sektor Branch Madiun, daftar jumlah teknisi Provisioning (42) & Assurance (104) sesuai mitra, serta Battle Map kompetitor ISP per wilayah.',
+      tags: isEn
+        ? ['Real District Map', '42 Prov & 104 Assu Techs', 'ISP Battle Map', '7 Service Areas']
+        : ['Peta Riil Kecamatan', '42 Prov & 104 Assu Teknisi', 'Battle Map Kompetitor ISP', '7 Service Area'],
+    },
     {
       id: 'business',
       title: isEn ? 'Business Performance' : 'Performansi Bisnis',
@@ -220,7 +236,7 @@ export default function WelcomePage({
               </h2>
             </div>
             <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-md">
-              {t('welcomePageCount', '6 Halaman')}
+              {t('welcomePageCount', '7 Halaman')}
             </span>
           </div>
 

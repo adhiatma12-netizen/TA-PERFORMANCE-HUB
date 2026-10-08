@@ -167,7 +167,8 @@ export default function ExecutivePdfReportModal({
     { key: 'provisioning', label: '3. Provisioning PSB', icon: <Building2 className="w-3.5 h-3.5" /> },
     { key: 'qe', label: '4. Quality Eng (QE)', icon: <ShieldCheck className="w-3.5 h-3.5" /> },
     { key: 'technician', label: '5. Produktivitas Teknisi', icon: <Users className="w-3.5 h-3.5" /> },
-    { key: 'kelola-data', label: '6. Tata Kelola & Data', icon: <Layers className="w-3.5 h-3.5" /> },
+    { key: 'ado', label: '6. ADO Branch Madiun', icon: <Layers className="w-3.5 h-3.5" /> },
+    { key: 'kelola-data', label: '7. Tata Kelola & Data', icon: <Layers className="w-3.5 h-3.5" /> },
   ];
 
   return (
