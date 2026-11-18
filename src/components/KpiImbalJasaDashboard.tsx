@@ -28,6 +28,7 @@ import {
   Check,
   BarChart3,
   Coins,
+  ClipboardCheck,
 } from 'lucide-react';
 import { MonthKpiDataset, KpiSectorRow, KpiIndicatorSummaryRow } from '../types/kpiImbalJasa';
 import {
@@ -38,16 +39,17 @@ import {
 import { fetchKpiSpreadsheetData, KpiMonth } from '../lib/kpiSpreadsheetService';
 import AIEvaluationModal, { AIEvaluationButton } from './AIEvaluationModal';
 import KpiImbalJasaAnalytics from './KpiImbalJasaAnalytics';
+import ImbalJasaDetailTable from './ImbalJasaDetailTable';
 
 export default function KpiImbalJasaDashboard() {
   // 1. Month filter (Dropdown)
-  const [selectedBulan, setSelectedBulan] = useState<KpiMonth>('SEPTEMBER');
+  const [selectedBulan, setSelectedBulan] = useState<KpiMonth>('NOVEMBER');
   
-  // 2. Active View Tab: 'analytics' (Grafik & Diagram Analisa) | 'matrix' (Matriks 16 Sektor) | 'indicators' (Rekap 17 Indikator)
-  const [activeTab, setActiveTab] = useState<'analytics' | 'matrix' | 'indicators'>('analytics');
+  // 2. Active View Tab: 'detail_ach' | 'analytics' | 'matrix' | 'indicators'
+  const [activeTab, setActiveTab] = useState<'detail_ach' | 'analytics' | 'matrix' | 'indicators'>('detail_ach');
 
   // 3. Dataset state
-  const [dataset, setDataset] = useState<MonthKpiDataset>(() => KPI_DATASETS.SEPTEMBER);
+  const [dataset, setDataset] = useState<MonthKpiDataset>(() => KPI_DATASETS.NOVEMBER);
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   // 4. Filters & Search for the Matrix
@@ -216,46 +218,19 @@ export default function KpiImbalJasaDashboard() {
     document.body.removeChild(link);
   };
 
-  // Helper to determine if a cell is below target (matches pink highlighting in image)
+  // Helper to determine if a cell is below target (uses active month specs)
+  const specMap = useMemo(() => {
+    const map: Record<string, { target: number; bobot: number; polaritas: 'MAX' | 'MIN' }> = {};
+    dataset.specs.forEach((s) => {
+      map[s.code] = { target: s.target, bobot: s.bobot, polaritas: s.polaritas };
+    });
+    return map;
+  }, [dataset.specs]);
+
   const isBelowTarget = (code: string, value: number): boolean => {
-    switch (code) {
-      case 'asgar':
-        return value < 91.71;
-      case 'serviceAvailability':
-        return value < 98.52;
-      case 'ttr24hNonHvc':
-        return value < 91.10;
-      case 'ttr3hDiamond':
-        return value < 95.25;
-      case 'ttr3hManja':
-        return value < 94.79;
-      case 'ttr6hPlatinum':
-        return value < 95.00;
-      case 'ttr12hGold':
-        return value < 83.00;
-      case 'outstandingSaldo':
-        return value > 12; // MIN polarity
-      case 'valinsDc':
-        return value < 95.00;
-      case 'valinsVisit':
-        return value < 90.91;
-      case 'ttrCompSqm4h':
-        return value < 47.00;
-      case 'unspecNonWarranty':
-        return value > 0.10; // MIN polarity
-      case 'closedSqm':
-        return value < 70.00;
-      case 'sccInet':
-        return value < 70.00;
-      case 'cekFungsiSplicer':
-        return value < 100.00;
-      case 'jumlahArcCount':
-        return value < 100.00;
-      case 'rasioInuseToInstock':
-        return value < 70.00;
-      default:
-        return false;
-    }
+    const spec = specMap[code];
+    if (!spec) return false;
+    return spec.polaritas === 'MIN' ? value > spec.target : value < spec.target;
   };
 
   // Rank badge styling
@@ -285,7 +260,7 @@ export default function KpiImbalJasaDashboard() {
             <div className="flex items-center gap-2.5 flex-wrap">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-red-100 text-red-700 border border-red-200">
                 <Award className="w-3.5 h-3.5" />
-                KPI Assurance
+                KPI IMBAL JASA
               </span>
             </div>
             <h2 className="text-xl font-black text-slate-900 tracking-tight">
@@ -455,11 +430,25 @@ export default function KpiImbalJasaDashboard() {
 
       {/* 3. NAVIGATION VIEW TABS */}
       <div className="flex items-center justify-between flex-wrap gap-3" id="kpi-view-tab-bar">
-        <div className="bg-slate-200/80 p-1 rounded-xl inline-flex gap-1">
+        <div className="bg-slate-200/80 p-1 rounded-xl inline-flex flex-wrap gap-1">
+          <button
+            type="button"
+            onClick={() => setActiveTab('detail_ach')}
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              activeTab === 'detail_ach'
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+            id="tab-btn-kpi-detail-ach"
+          >
+            <ClipboardCheck className="w-3.5 h-3.5 text-slate-700" />
+            <span>Detil ACH Imbal jasa</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setActiveTab('analytics')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'analytics'
                 ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
@@ -584,57 +573,20 @@ export default function KpiImbalJasaDashboard() {
                   <td colSpan={3} className="px-3 py-1.5 text-center font-bold bg-slate-200 sticky left-0 z-30 border-r border-slate-300">
                     TARGET / BOBOT (%)
                   </td>
-                  <td className="px-2 py-1 text-center border-r border-slate-300">
-                    <span className="text-slate-800">91.71</span> <span className="text-blue-700">(10%)</span>
-                  </td>
-                  <td className="px-2 py-1 text-center border-r border-slate-300">
-                    <span className="text-slate-800">98.52</span> <span className="text-blue-700">(8%)</span>
-                  </td>
-                  <td className="px-2 py-1 text-center border-r border-slate-300">
-                    <span className="text-slate-800">91.10</span> <span className="text-blue-700">(8%)</span>
-                  </td>
-                  <td className="px-2 py-1 text-center border-r border-slate-300">
-                    <span className="text-slate-800">95.25</span> <span className="text-blue-700">(10%)</span>
-                  </td>
-                  <td className="px-2 py-1 text-center border-r border-slate-300">
-                    <span className="text-slate-800">94.79</span> <span className="text-blue-700">(10%)</span>
-                  </td>
-                  <td className="px-2 py-1 text-center border-r border-slate-300">
-                    <span className="text-slate-800">95.00</span> <span className="text-blue-700">(8%)</span>
-                  </td>
-                  <td className="px-2 py-1 text-center border-r border-slate-300">
-                    <span className="text-slate-800">83.00</span> <span className="text-blue-700">(8%)</span>
-                  </td>
-                  <td className="px-2 py-1 text-center border-r border-slate-300">
-                    <span className="text-slate-800">≤12</span> <span className="text-blue-700">(4%)</span>
-                  </td>
-                  <td className="px-2 py-1 text-center border-r border-slate-300">
-                    <span className="text-slate-800">95.00</span> <span className="text-blue-700">(3%)</span>
-                  </td>
-                  <td className="px-2 py-1 text-center border-r border-slate-300">
-                    <span className="text-slate-800">90.91</span> <span className="text-blue-700">(3%)</span>
-                  </td>
-                  <td className="px-2 py-1 text-center border-r border-slate-300">
-                    <span className="text-slate-800">47.00</span> <span className="text-blue-700">(3%)</span>
-                  </td>
-                  <td className="px-2 py-1 text-center border-r border-slate-300">
-                    <span className="text-slate-800">≤0.10</span> <span className="text-blue-700">(6%)</span>
-                  </td>
-                  <td className="px-2 py-1 text-center border-r border-slate-300">
-                    <span className="text-slate-800">70.00</span> <span className="text-blue-700">(8%)</span>
-                  </td>
-                  <td className="px-2 py-1 text-center border-r border-slate-300">
-                    <span className="text-slate-800">70.00</span> <span className="text-blue-700">(4%)</span>
-                  </td>
-                  <td className="px-2 py-1 text-center border-r border-slate-300">
-                    <span className="text-slate-800">100</span> <span className="text-blue-700">(2%)</span>
-                  </td>
-                  <td className="px-2 py-1 text-center border-r border-slate-300">
-                    <span className="text-slate-800">100</span> <span className="text-blue-700">(2%)</span>
-                  </td>
-                  <td className="px-2 py-1 text-center border-r border-slate-300">
-                    <span className="text-slate-800">70.00</span> <span className="text-blue-700">(3%)</span>
-                  </td>
+                  {dataset.specs.map((spec) => (
+                    <td key={spec.code} className="px-2 py-1 text-center border-r border-slate-300">
+                      <span className="text-slate-800">
+                        {spec.code === 'outstandingSaldo'
+                          ? `≤${spec.target}`
+                          : spec.code === 'unspecNonWarranty'
+                          ? `≤${spec.target.toFixed(2)}`
+                          : spec.code === 'cekFungsiSplicer' || spec.code === 'jumlahArcCount'
+                          ? spec.target.toFixed(0)
+                          : spec.target.toFixed(2)}
+                      </span>{' '}
+                      <span className="text-blue-700">({spec.bobot}%)</span>
+                    </td>
+                  ))}
                   <td className="px-2 py-1 text-center bg-red-200/80 font-black text-red-900">
                     100%
                   </td>
@@ -993,7 +945,15 @@ export default function KpiImbalJasaDashboard() {
         </div>
       )}
 
-      {/* VIEW 3: GRAFIK & DIAGRAM ANALISA PERFORMANSI (TREND ALL BRANCH, PER SERVICE AREA & PER SEKTOR) */}
+      {/* VIEW 0: DETIL ACH IMBAL JASA (DESAIN SHEET 'imbal jasa') */}
+      {activeTab === 'detail_ach' && (
+        <ImbalJasaDetailTable
+          initialMonth={selectedBulan}
+          onSyncParentMonth={(bulan) => setSelectedBulan(bulan)}
+        />
+      )}
+
+      {/* VIEW 3: GRAFIK & DIAGRAM ANALISA PERFORMANSI (PER SERVICE AREA & PER SEKTOR) */}
       {activeTab === 'analytics' && (
         <KpiImbalJasaAnalytics
           currentDataset={dataset}
@@ -1009,7 +969,7 @@ export default function KpiImbalJasaDashboard() {
           <div className="flex items-center justify-between pb-3 text-white border-b border-slate-800">
             <div>
               <h3 className="text-sm font-bold flex items-center gap-2">
-                <span>Gambar Riil KPI Assurance Bulan {selectedBulan}</span>
+                <span>Gambar Riil KPI IMBAL JASA Bulan {selectedBulan}</span>
                 <span className="px-2 py-0.5 rounded bg-red-600 text-white text-xs font-mono">
                   Range: {dataset.range}
                 </span>

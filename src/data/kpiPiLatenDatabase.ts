@@ -14,16 +14,24 @@ export const PI_LATEN_SPREADSHEET_CONFIG = {
   editUrl: 'https://docs.google.com/spreadsheets/d/1weBRqT10YFQEg09OuwswJWsHiQWbDnCJl4Ff6OpR_JE/edit#gid=891678404',
   htmlViewUrl: 'https://docs.google.com/spreadsheets/d/1weBRqT10YFQEg09OuwswJWsHiQWbDnCJl4Ff6OpR_JE/htmlview/sheet?headers=true&gid=891678404',
   ranges: {
+    NOVEMBER: 'B159:N196',
+    OKTOBER: 'B120:N157',
     SEPTEMBER: 'B2:N39',
     AGUSTUS: 'B41:N78',
     JULI: 'B80:N117',
   } as Record<PiLatenMonth, string>,
   localImages: {
+    NOVEMBER: '/images/pi-laten/pi_laten_november.png',
+    OKTOBER: '/images/pi-laten/pi_laten_oktober.png',
     SEPTEMBER: '/images/pi-laten/pi_laten_september.png',
     AGUSTUS: '/images/pi-laten/pi_laten_agustus.png',
     JULI: '/images/pi-laten/pi_laten_juli.png',
   } as Record<PiLatenMonth, string>,
   remoteImages: {
+    NOVEMBER:
+      'https://docs.google.com/sheets-images-rt/ADdU-az1dMQiioBskKOiV06hrYYFVgka8seZNYSeMyHF_CWw9DowGKcG79qtLhxYK8AJDZGOO8j4sCIb53xmtZwxALpOkVRjAeAP1aqXfzB0iwwvM6YzW8FLwACNHOlSzC78T1vO7zj77sCVfPzNaQ=s2048',
+    OKTOBER:
+      'https://docs.google.com/sheets-images-rt/ADdU-awVvt1dkIjsQxzgge7zaQgVgFR5oArNg84mOOll-sR9Bky_sjJVriUhMPCE3RVFiRdXQDhVJD5WmHfnMHZLUItwIuudSwXPfHBRLBg6q4n0Da5VQu5ayXuB-uykW9rMPZSZDlyx11OBPCimFA=s2048',
     SEPTEMBER:
       'https://docs.google.com/sheets-images-rt/AO43MLbJq-DZ6OVDwlWqwiIEe8wpX_JlphUeaVFE4uu9AzTffc6NP1_HQnenPqphI_12daZPvYd9cRZj3Dd1vD4w3YG4Ml6VpatSXmCtEcKrUFaE_RHqocY00xOXnn7dmPPYqMkcb6_9ZYe4SW0=s2048',
     AGUSTUS:
@@ -34,6 +42,8 @@ export const PI_LATEN_SPREADSHEET_CONFIG = {
 };
 
 export const PI_LATEN_MONTH_OPTIONS: { value: PiLatenMonth; label: string; range: string }[] = [
+  { value: 'NOVEMBER', label: 'November (B159:N196)', range: 'B159:N196' },
+  { value: 'OKTOBER', label: 'Oktober (B120:N157)', range: 'B120:N157' },
   { value: 'SEPTEMBER', label: 'September (B2:N39)', range: 'B2:N39' },
   { value: 'AGUSTUS', label: 'Agustus (B41:N78)', range: 'B41:N78' },
   { value: 'JULI', label: 'Juli (B80:N117)', range: 'B80:N117' },
@@ -495,6 +505,140 @@ const JULI_TUPLES: CompactRowTuple[] = [
   ['distric', 'DISTRIC', '', 'DISTRIC', 100.00, 100.50, 95.99, 102.88, 64.71, 80.07, 90.43, 120.29, 11, 'GOLD'],
 ];
 
+// ============================================================================
+// 4. OKTOBER (Range B120:N157)
+// ============================================================================
+const OKTOBER_TUPLES: CompactRowTuple[] = [
+  // SA KEDIRI
+  ['sto', 'KEDIRI', 'KEDIRI', 'KDI', 100.00, 100.50, 94.95, 101.76, 100.00, 123.75, 98.92, 131.60, 12, 'PLATINUM'],
+  ['sto', 'KEDIRI', 'MOJOROTO', 'MJT', 100.00, 100.50, 98.04, 105.07, 100.00, 123.75, 97.87, 130.20, 12, 'PLATINUM'],
+  ['sto', 'KEDIRI', 'NGADILUWIH', 'NDL', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'KEDIRI', 'NGADILUWIH', 'SBI', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sa', 'KEDIRI', '', 'KEDIRI', 100.00, 100.50, 96.49, 103.41, 100.00, 123.75, 98.75, 131.37, 12, 'PLATINUM'],
+
+  // SA MADIUN
+  ['sto', 'MADIUN', 'MADIUN 1', 'MNZ', 100.00, 100.50, 97.22, 104.19, 75.00, 92.81, 98.55, 131.10, 11, 'GOLD'],
+  ['sto', 'MADIUN', 'MADIUN 2', 'CRB', 100.00, 100.50, 95.24, 102.07, 100.00, 123.75, 95.24, 126.70, 12, 'PLATINUM'],
+  ['sto', 'MADIUN', 'MADIUN 3', 'MSP', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 118.18, 157.22, 12, 'PLATINUM'],
+  ['sto', 'MADIUN', 'MADIUN 3', 'UTR', 100.00, 100.50, 92.86, 99.51, 100.00, 123.75, 93.33, 124.16, 11, 'GOLD'],
+  ['sa', 'MADIUN', '', 'MADIUN', 100.00, 100.50, 96.69, 103.63, 75.00, 92.81, 99.14, 131.88, 11, 'GOLD'],
+
+  // SA MAGETAN
+  ['sto', 'MAGETAN', 'NGAWI', 'NWI', 100.00, 100.50, 90.48, 96.96, 100.00, 123.75, 100.00, 133.03, 11, 'GOLD'],
+  ['sto', 'MAGETAN', 'NGAWI', 'WKU', 100.00, 100.50, 87.50, 93.77, 100.00, 123.75, 88.89, 118.25, 11, 'GOLD'],
+  ['sto', 'MAGETAN', 'NGAWI', 'JGO', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 88.89, 118.25, 12, 'PLATINUM'],
+  ['sto', 'MAGETAN', 'NGAWI', 'KRJ', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 75.00, 99.77, 11, 'GOLD'],
+  ['sto', 'MAGETAN', 'MAGETAN', 'MGT', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 88.00, 117.07, 12, 'PLATINUM'],
+  ['sto', 'MAGETAN', 'MAGETAN', 'GGR', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'MAGETAN', 'MAGETAN', 'SAR', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 66.67, 88.69, 11, 'GOLD'],
+  ['sa', 'MAGETAN', '', 'MAGETAN', 100.00, 100.50, 95.83, 102.70, 100.00, 123.75, 90.91, 120.94, 12, 'PLATINUM'],
+
+  // SA NGANJUK
+  ['sto', 'NGANJUK', 'NGANJUK', 'GON', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'NGANJUK', 'NGANJUK', 'NJK', 100.00, 100.50, 100.00, 107.17, 50.00, 61.87, 93.88, 124.89, 11, 'GOLD'],
+  ['sto', 'NGANJUK', 'NGANJUK', 'GDN', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'NGANJUK', 'WARUJAYENG', 'KTS', 100.00, 100.50, 95.65, 102.51, 100.00, 123.75, 95.45, 126.98, 12, 'PLATINUM'],
+  ['sto', 'NGANJUK', 'WARUJAYENG', 'PRB', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'NGANJUK', 'WARUJAYENG', 'WRJ', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sa', 'NGANJUK', '', 'NGANJUK', 100.00, 100.50, 99.00, 106.10, 66.67, 82.50, 95.79, 127.43, 11, 'GOLD'],
+
+  // SA PARE
+  ['sto', 'PARE', 'GURAH', 'WAT', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'PARE', 'GURAH', 'GUR', 100.00, 100.50, 97.06, 104.02, 100.00, 123.75, 93.75, 124.72, 12, 'PLATINUM'],
+  ['sto', 'PARE', 'PARE', 'PAE', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 103.13, 137.19, 12, 'PLATINUM'],
+  ['sto', 'PARE', 'PARE', 'PPR', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 95.38, 126.89, 12, 'PLATINUM'],
+  ['sto', 'PARE', 'PARE', 'KAA', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sa', 'PARE', '', 'PARE', 100.00, 100.50, 99.23, 106.35, 100.00, 123.75, 97.69, 129.96, 12, 'PLATINUM'],
+
+  // SA PONOROGO
+  ['sto', 'PONOROGO', 'PONOROGO 1', 'PON', 100.00, 100.50, 94.74, 101.53, 100.00, 123.75, 92.31, 122.80, 12, 'PLATINUM'],
+  ['sto', 'PONOROGO', 'PONOROGO 1', 'SMO', 100.00, 100.50, 0.00, 0.00, 50.00, 61.87, 100.00, 133.03, 10, 'GOLD'],
+  ['sto', 'PONOROGO', 'PONOROGO 2', 'PLG', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 83.33, 110.86, 12, 'PLATINUM'],
+  ['sto', 'PONOROGO', 'PONOROGO 2', 'SAT', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'PONOROGO', 'PONOROGO 2', 'JEN', 100.00, 100.50, 90.00, 96.45, 100.00, 123.75, 100.00, 133.03, 11, 'GOLD'],
+  ['sto', 'PONOROGO', 'PONOROGO 2', 'SLH', 100.00, 100.50, 93.75, 100.47, 100.00, 123.75, 114.29, 152.04, 12, 'PLATINUM'],
+  ['sto', 'PONOROGO', 'PACITAN', 'PNZ', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 96.00, 127.71, 12, 'PLATINUM'],
+  ['sto', 'PONOROGO', 'PACITAN', 'LOG', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'PONOROGO', 'PACITAN', 'PNG', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sa', 'PONOROGO', '', 'PONOROGO', 100.00, 100.50, 95.50, 102.34, 83.33, 103.12, 97.20, 129.30, 12, 'PLATINUM'],
+
+  // SA TRENGGALEK
+  ['sto', 'TRENGGALEK', 'TRENGGALEK', 'TRE', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'TRENGGALEK', 'TRENGGALEK', 'DRN', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'TRENGGALEK', 'TRENGGALEK', 'PRI', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sa', 'TRENGGALEK', '', 'TRENGGALEK', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+
+  // DISTRIC TOTAL
+  ['distric', 'DISTRIC', '', 'DISTRIC', 100.00, 100.50, 97.30, 104.28, 83.33, 103.12, 97.23, 129.34, 12, 'PLATINUM'],
+];
+
+// ============================================================================
+// 5. NOVEMBER (Range B159:N196)
+// ============================================================================
+const NOVEMBER_TUPLES: CompactRowTuple[] = [
+  // SA KEDIRI
+  ['sto', 'KEDIRI', 'KEDIRI', 'KDI', 99.28, 99.77, 97.30, 104.27, 100.00, 123.75, 101.05, 134.43, 11, 'GOLD'],
+  ['sto', 'KEDIRI', 'MOJOROTO', 'MJT', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 102.04, 135.75, 12, 'PLATINUM'],
+  ['sto', 'KEDIRI', 'NGADILUWIH', 'NDL', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 92.31, 122.80, 12, 'PLATINUM'],
+  ['sto', 'KEDIRI', 'NGADILUWIH', 'SBI', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sa', 'KEDIRI', '', 'KEDIRI', 99.60, 100.10, 98.53, 105.59, 100.00, 123.75, 100.61, 133.84, 12, 'PLATINUM'],
+
+  // SA MADIUN
+  ['sto', 'MADIUN', 'MADIUN 1', 'MNZ', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 98.57, 131.13, 12, 'PLATINUM'],
+  ['sto', 'MADIUN', 'MADIUN 2', 'CRB', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 95.24, 126.70, 12, 'PLATINUM'],
+  ['sto', 'MADIUN', 'MADIUN 3', 'MSP', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 116.67, 155.20, 12, 'PLATINUM'],
+  ['sto', 'MADIUN', 'MADIUN 3', 'UTR', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sa', 'MADIUN', '', 'MADIUN', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+
+  // SA MAGETAN
+  ['sto', 'MAGETAN', 'NGAWI', 'NWI', 100.00, 100.50, 75.00, 80.38, 100.00, 123.75, 100.00, 133.03, 11, 'GOLD'],
+  ['sto', 'MAGETAN', 'NGAWI', 'WKU', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'MAGETAN', 'NGAWI', 'JGO', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 83.33, 110.86, 12, 'PLATINUM'],
+  ['sto', 'MAGETAN', 'NGAWI', 'KRJ', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'MAGETAN', 'MAGETAN', 'MGT', 100.00, 100.50, 91.67, 98.24, 100.00, 123.75, 92.00, 122.39, 11, 'GOLD'],
+  ['sto', 'MAGETAN', 'MAGETAN', 'GGR', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'MAGETAN', 'MAGETAN', 'SAR', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sa', 'MAGETAN', '', 'MAGETAN', 100.00, 100.50, 93.55, 100.26, 100.00, 123.75, 94.87, 126.21, 12, 'PLATINUM'],
+
+  // SA NGANJUK
+  ['sto', 'NGANJUK', 'NGANJUK', 'GON', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'NGANJUK', 'NGANJUK', 'NJK', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 97.96, 130.32, 12, 'PLATINUM'],
+  ['sto', 'NGANJUK', 'NGANJUK', 'GDN', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'NGANJUK', 'WARUJAYENG', 'KTS', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'NGANJUK', 'WARUJAYENG', 'PRB', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'NGANJUK', 'WARUJAYENG', 'WRJ', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sa', 'NGANJUK', '', 'NGANJUK', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 98.95, 131.63, 12, 'PLATINUM'],
+
+  // SA PARE
+  ['sto', 'PARE', 'GURAH', 'WAT', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'PARE', 'GURAH', 'GUR', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 103.13, 137.19, 12, 'PLATINUM'],
+  ['sto', 'PARE', 'PARE', 'PAE', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'PARE', 'PARE', 'PPR', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'PARE', 'PARE', 'KAA', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 85.71, 114.03, 12, 'PLATINUM'],
+  ['sa', 'PARE', '', 'PARE', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+
+  // SA PONOROGO
+  ['sto', 'PONOROGO', 'PONOROGO 1', 'PON', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 97.37, 129.53, 12, 'PLATINUM'],
+  ['sto', 'PONOROGO', 'PONOROGO 1', 'SMO', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'PONOROGO', 'PONOROGO 2', 'PLG', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'PONOROGO', 'PONOROGO 2', 'SAT', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'PONOROGO', 'PONOROGO 2', 'JEN', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'PONOROGO', 'PONOROGO 2', 'SLH', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 114.29, 152.04, 12, 'PLATINUM'],
+  ['sto', 'PONOROGO', 'PACITAN', 'PNZ', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'PONOROGO', 'PACITAN', 'LOG', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sto', 'PONOROGO', 'PACITAN', 'PNG', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sa', 'PONOROGO', '', 'PONOROGO', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.93, 134.26, 12, 'PLATINUM'],
+
+  // SA TRENGGALEK
+  ['sto', 'TRENGGALEK', 'TRENGGALEK', 'TRE', 100.00, 100.50, 92.31, 98.93, 100.00, 123.75, 96.67, 128.60, 11, 'GOLD'],
+  ['sto', 'TRENGGALEK', 'TRENGGALEK', 'DRN', 100.00, 100.50, 50.00, 53.58, 100.00, 123.75, 100.00, 133.03, 11, 'GOLD'],
+  ['sto', 'TRENGGALEK', 'TRENGGALEK', 'PRI', 100.00, 100.50, 100.00, 107.17, 100.00, 123.75, 100.00, 133.03, 12, 'PLATINUM'],
+  ['sa', 'TRENGGALEK', '', 'TRENGGALEK', 100.00, 100.50, 88.89, 95.26, 100.00, 123.75, 97.37, 129.53, 11, 'GOLD'],
+
+  // DISTRIC TOTAL
+  ['distric', 'DISTRIC', '', 'DISTRIC', 99.92, 100.43, 98.38, 105.44, 100.00, 123.75, 99.45, 132.31, 12, 'PLATINUM'],
+];
+
 function createMonthDataset(
   month: PiLatenMonth,
   monthLabel: string,
@@ -547,6 +691,8 @@ function createMonthDataset(
 }
 
 export const PI_LATEN_DATASETS: Record<PiLatenMonth, PiLatenMonthDataset> = {
+  NOVEMBER: createMonthDataset('NOVEMBER', 'November 2026', '17/11/2026 16:45 WIB', NOVEMBER_TUPLES),
+  OKTOBER: createMonthDataset('OKTOBER', 'Oktober 2026', '02/11/2026 09:00 WIB', OKTOBER_TUPLES),
   SEPTEMBER: createMonthDataset('SEPTEMBER', 'September 2026', '07/10/2026 09:00 WIB', SEPTEMBER_TUPLES),
   AGUSTUS: createMonthDataset('AGUSTUS', 'Agustus 2026', '02/09/2026 14:00 WIB', AGUSTUS_TUPLES),
   JULI: createMonthDataset('JULI', 'Juli 2026', '02/08/2026 10:30 WIB', JULI_TUPLES),

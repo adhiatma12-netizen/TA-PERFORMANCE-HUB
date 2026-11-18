@@ -50,6 +50,7 @@ import {
 } from '../lib/bcSheetFetcher';
 import { BCRecord } from '../data/bcFallbackData';
 import AIEvaluationModal, { AIEvaluationButton } from './AIEvaluationModal';
+import { useLanguage } from '../lib/i18n';
 
 export type BusinessSubTab = 'kpi' | 'trend' | 'portfolio';
 
@@ -79,6 +80,8 @@ export default function BusinessDashboard({
   activeSubTab = 'kpi',
   setActiveSubTab,
 }: BusinessDashboardProps) {
+  const { t, language, isEn } = useLanguage();
+
   // Data state
   const [allRecords, setAllRecords] = useState<BCRecord[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -344,7 +347,7 @@ export default function BusinessDashboard({
             <div className="w-full sm:w-60">
               <label htmlFor="select-periode-evaluasi-bulan" className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center space-x-1.5 mb-1.5">
                 <Calendar className="w-3.5 h-3.5 text-red-500" />
-                <span>Filter Periode Bulan</span>
+                <span>{t('filterPeriodMonth', 'Filter Periode Bulan')}</span>
               </label>
               <div className="relative">
                 <select
@@ -358,7 +361,7 @@ export default function BusinessDashboard({
                   }}
                   className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs font-bold rounded-xl px-3.5 py-2.5 appearance-none focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 cursor-pointer pr-9 shadow-sm hover:bg-slate-100/80 transition-colors"
                 >
-                  <option value="Semua Bulan">Semua Bulan (Q2 2026)</option>
+                  <option value="Semua Bulan">{t('allMonthsQ2', 'Semua Bulan (Q2 2026)')}</option>
                   {stats.availableMonths.map((m) => (
                     <option key={m} value={m}>
                       {m} 2026
@@ -379,9 +382,9 @@ export default function BusinessDashboard({
                     setSearchQuery('');
                   }}
                   className="px-3 py-2 text-xs font-bold text-red-600 hover:text-red-700 hover:bg-red-50 rounded-xl transition-all flex items-center space-x-1 cursor-pointer"
-                  title="Reset semua filter ke kondisi awal"
+                  title={t('resetFilterTooltip', 'Reset semua filter ke kondisi awal')}
                 >
-                  <span>Reset Filter</span>
+                  <span>{t('resetFilter', 'Reset Filter')}</span>
                 </button>
               </div>
             )}
@@ -391,14 +394,14 @@ export default function BusinessDashboard({
           <div className="flex items-end gap-2.5 flex-wrap">
             <div className="w-full sm:w-60">
               <label htmlFor="search-bc-program" className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
-                Cari Nama Program
+                {t('searchProgramName', 'Cari Nama Program')}
               </label>
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
                 <input
                   id="search-bc-program"
                   type="text"
-                  placeholder="Cari OSP, Provisioning, IOAN..."
+                  placeholder={t('searchProgramPlaceholder', 'Cari OSP, Provisioning, IOAN...')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs font-bold rounded-xl pl-9 pr-8 py-2.5 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 shadow-sm"
@@ -407,7 +410,7 @@ export default function BusinessDashboard({
                   <button
                     onClick={() => setSearchQuery('')}
                     className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer"
-                    title="Hapus kata kunci"
+                    title={isEn ? 'Clear keyword' : 'Hapus kata kunci'}
                   >
                     ✕
                   </button>
@@ -418,10 +421,10 @@ export default function BusinessDashboard({
             <button
               onClick={handleExportCSV}
               className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 cursor-pointer border border-slate-200 shadow-xs shrink-0"
-              title="Ekspor CSV Rincian Portofolio & Program"
+              title={t('exportCsvTooltip', 'Ekspor CSV Rincian Portofolio & Program')}
             >
               <Download className="w-3.5 h-3.5 text-slate-500" />
-              <span>Ekspor CSV</span>
+              <span>{t('exportCsv', 'Ekspor CSV')}</span>
             </button>
           </div>
         </div>
@@ -438,7 +441,7 @@ export default function BusinessDashboard({
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                Total Revenue
+                {t('totalRevenue', 'Total Revenue')}
               </span>
               <div className="p-2 bg-red-50 text-red-600 rounded-2xl group-hover:scale-110 transition-transform">
                 <DollarSign className="w-5 h-5" />
@@ -449,13 +452,13 @@ export default function BusinessDashboard({
                 {formatIDRCompact(stats.totalRevenue)}
               </h3>
               <p className="text-[11px] text-slate-500 font-medium">
-                Group Akun: <strong className="text-red-600">REVENUE</strong>
+                {isEn ? 'Account Group:' : 'Group Akun:'} <strong className="text-red-600">REVENUE</strong>
               </p>
             </div>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
-            <span className="text-slate-400">Periode</span>
-            <span className="text-slate-800 font-bold">{selectedBulan}</span>
+            <span className="text-slate-400">{isEn ? 'Period' : 'Periode'}</span>
+            <span className="text-slate-800 font-bold">{selectedBulan === 'Semua Bulan' && isEn ? 'All Months' : selectedBulan}</span>
           </div>
         </div>
 
@@ -464,7 +467,7 @@ export default function BusinessDashboard({
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                Total COGS (Beban)
+                {t('totalCogs', 'Total COGS (Beban)')}
               </span>
               <div className="p-2 bg-slate-100 text-slate-600 rounded-2xl group-hover:scale-110 transition-transform">
                 <Wallet className="w-5 h-5" />
@@ -475,7 +478,7 @@ export default function BusinessDashboard({
                 {formatIDRCompact(stats.totalCogs)}
               </h3>
               <p className="text-[11px] text-slate-500 font-medium">
-                Group Akun: <strong className="text-slate-700">COGS</strong>
+                {isEn ? 'Account Group:' : 'Group Akun:'} <strong className="text-slate-700">COGS</strong>
               </p>
             </div>
           </div>
@@ -494,7 +497,7 @@ export default function BusinessDashboard({
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                Laba Kotor (Profit)
+                {t('grossProfit', 'Laba Kotor (Profit)')}
               </span>
               <div
                 className={`p-2 rounded-2xl group-hover:scale-110 transition-transform ${
@@ -520,7 +523,7 @@ export default function BusinessDashboard({
             </div>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
-            <span className="text-slate-400">Status</span>
+            <span className="text-slate-400">{t('status', 'Status')}</span>
             <span
               className={`font-bold flex items-center space-x-1 ${
                 stats.totalGrossProfit >= 0 ? 'text-emerald-600' : 'text-red-600'
@@ -534,7 +537,7 @@ export default function BusinessDashboard({
               ) : (
                 <>
                   <ArrowDownRight className="w-3.5 h-3.5" />
-                  <span>DEFISIT</span>
+                  <span>{isEn ? 'DEFICIT' : 'DEFISIT'}</span>
                 </>
               )}
             </span>
@@ -546,7 +549,7 @@ export default function BusinessDashboard({
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                Gross Margin
+                {t('marginPercent', 'Gross Margin')}
               </span>
               <div className="p-2 bg-indigo-50 text-indigo-600 rounded-2xl group-hover:scale-110 transition-transform">
                 <Percent className="w-5 h-5" />
@@ -561,7 +564,7 @@ export default function BusinessDashboard({
                 {stats.totalMarginPercent.toFixed(1)}%
               </h3>
               <p className="text-[11px] text-slate-500 font-medium">
-                Rasio Margin terhadap Revenue
+                {isEn ? 'Margin to Revenue Ratio' : 'Rasio Margin terhadap Revenue'}
               </p>
             </div>
           </div>
@@ -586,7 +589,7 @@ export default function BusinessDashboard({
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                Portofolio &amp; Program
+                {isEn ? 'Portfolio & Programs' : 'Portofolio & Program'}
               </span>
               <div className="p-2 bg-slate-800 text-red-400 rounded-2xl">
                 <Layers className="w-5 h-5" />
@@ -594,16 +597,16 @@ export default function BusinessDashboard({
             </div>
             <div className="space-y-1">
               <h3 className="text-2xl font-black text-white tracking-tight font-sans">
-                {stats.portfolios.length} Portofolio
+                {stats.portfolios.length} {isEn ? 'Portfolios' : 'Portofolio'}
               </h3>
               <p className="text-[11px] text-slate-300 font-medium">
-                Total {stats.allPrograms.length} Nama Program Aktif
+                {isEn ? `Total ${stats.allPrograms.length} Active Programs` : `Total ${stats.allPrograms.length} Nama Program Aktif`}
               </p>
             </div>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs font-bold text-slate-300">
-            <span>Filter Aktif</span>
-            <span className="text-red-400 font-mono">{selectedBulan}</span>
+            <span>{isEn ? 'Active Filter' : 'Filter Aktif'}</span>
+            <span className="text-red-400 font-mono">{selectedBulan === 'Semua Bulan' && isEn ? 'All Months' : selectedBulan}</span>
           </div>
         </div>
 

@@ -15,6 +15,8 @@ export interface SpreadsheetKpiFetchResult {
  * Fetch KPI Imbal Jasa data from Google Spreadsheet ID: 1weBRqT10YFQEg09OuwswJWsHiQWbDnCJl4Ff6OpR_JE
  * Sheet: "imbal jasa"
  * Ranges:
+ *   - NOVEMBER: B141:O162
+ *   - OKTOBER: B118:O139
  *   - SEPTEMBER: B3:O24
  *   - AGUSTUS: B26:O47
  *   - JULI: B49:O70
@@ -23,7 +25,7 @@ export interface SpreadsheetKpiFetchResult {
  */
 export async function fetchKpiSpreadsheetData(month: KpiMonth): Promise<SpreadsheetKpiFetchResult> {
   const normalizedMonth = (month.toUpperCase() as KpiMonth);
-  const localDataset = KPI_DATASETS[normalizedMonth] || KPI_DATASETS.SEPTEMBER;
+  const localDataset = KPI_DATASETS[normalizedMonth] || KPI_DATASETS.NOVEMBER;
 
   return {
     success: true,

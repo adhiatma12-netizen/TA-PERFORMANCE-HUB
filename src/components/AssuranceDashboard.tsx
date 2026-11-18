@@ -6,8 +6,9 @@ import TicketLogDashboard from './TicketLogDashboard';
 import KpiImbalJasaDashboard from './KpiImbalJasaDashboard';
 import KpiIoanDashboard from './KpiIoanDashboard';
 import KpiPiLatenDashboard from './KpiPiLatenDashboard';
+import KpiWisaDashboard from './KpiWisaDashboard';
 
-export type AssuranceSubTab = 'kpi_imbal_jasa' | 'kpi_pi_laten' | 'ticket_perf' | 'operations' | 'ticket_logs' | 'kpi_ioan';
+export type AssuranceSubTab = 'kpi_imbal_jasa' | 'kpi_pi_laten' | 'kpi_wisa' | 'ticket_perf' | 'operations' | 'ticket_logs' | 'kpi_ioan';
 
 interface AssuranceDashboardProps {
   data: RegionalPerformanceData;
@@ -35,6 +36,10 @@ export default function AssuranceDashboard({
 
       {assuranceTab === 'kpi_pi_laten' && (
         <KpiPiLatenDashboard />
+      )}
+
+      {assuranceTab === 'kpi_wisa' && (
+        <KpiWisaDashboard />
       )}
 
       {assuranceTab === 'ticket_perf' && (

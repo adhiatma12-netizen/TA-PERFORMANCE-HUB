@@ -169,6 +169,7 @@ export default function ExecutivePdfReportModal({
     { key: 'technician', label: '5. Produktivitas Teknisi', icon: <Users className="w-3.5 h-3.5" /> },
     { key: 'ado', label: '6. ADO Branch Madiun', icon: <Layers className="w-3.5 h-3.5" /> },
     { key: 'kelola-data', label: '7. Tata Kelola & Data', icon: <Layers className="w-3.5 h-3.5" /> },
+    { key: 'security', label: '8. Audit Security (PDF)', icon: <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> },
   ];
 
   return (

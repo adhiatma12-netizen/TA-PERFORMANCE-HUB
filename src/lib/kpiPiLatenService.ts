@@ -13,13 +13,15 @@ export interface PiLatenFetchResult {
  * Fetch KPI PI LATEN data from Google Spreadsheet ID: 1weBRqT10YFQEg09OuwswJWsHiQWbDnCJl4Ff6OpR_JE
  * Sheet Name: "PI LATEN" (gid: 891678404)
  * Ranges:
+ *   - NOVEMBER: B159:N196
+ *   - OKTOBER: B120:N157
  *   - SEPTEMBER: B2:N39
  *   - AGUSTUS: B41:N78
  *   - JULI: B80:N117
  */
 export async function fetchKpiPiLatenData(month: PiLatenMonth): Promise<PiLatenFetchResult> {
-  const normalizedMonth = (month.toUpperCase() as PiLatenMonth) || 'SEPTEMBER';
-  const dataset = PI_LATEN_DATASETS[normalizedMonth] || PI_LATEN_DATASETS.SEPTEMBER;
+  const normalizedMonth = (month.toUpperCase() as PiLatenMonth) || 'NOVEMBER';
+  const dataset = PI_LATEN_DATASETS[normalizedMonth] || PI_LATEN_DATASETS.NOVEMBER;
   const timestamp = new Date().toLocaleTimeString('id-ID', {
     hour: '2-digit',
     minute: '2-digit',

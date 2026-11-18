@@ -50,7 +50,7 @@ interface ServiceAreaRevenueDetailProps {
   onSelectBulan?: (bulan: KpiMonth) => void;
 }
 
-const MONTH_ORDER: KpiMonth[] = ['MEI', 'JUNI', 'JULI', 'AGUSTUS', 'SEPTEMBER'];
+const MONTH_ORDER: KpiMonth[] = ['MEI', 'JUNI', 'JULI', 'AGUSTUS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER'];
 
 export function getPreviousMonth(month: KpiMonth): KpiMonth | null {
   const idx = MONTH_ORDER.indexOf(month);

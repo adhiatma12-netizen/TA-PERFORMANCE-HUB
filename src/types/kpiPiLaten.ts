@@ -1,4 +1,4 @@
-export type PiLatenMonth = 'SEPTEMBER' | 'AGUSTUS' | 'JULI';
+export type PiLatenMonth = 'NOVEMBER' | 'OKTOBER' | 'SEPTEMBER' | 'AGUSTUS' | 'JULI';
 
 export type PiLatenCategory = 'EBIS' | 'MBB' | 'FBB';
 

@@ -151,6 +151,28 @@ export default function TicketPerformanceDashboard() {
     });
   }, [data.records, selectedBulan, selectedSektor, selectedType, selectedSto, selectedHvc, searchQuery]);
 
+  // Dynamic dashboard aggregation recalculated from filteredRecords
+  const filteredData = useMemo(
+    () => computeDashboardData(filteredRecords, data.spreadsheetId, data.sheetTab, data.isLive),
+    [filteredRecords, data.spreadsheetId, data.sheetTab, data.isLive]
+  );
+
+  // Dynamic sector counts sorted consistently (M1, M2, M3, etc.) from filteredRecords
+  const filteredSektorBreakdown = useMemo(() => {
+    const counts = new Map<string, number>();
+    filteredRecords.forEach(r => {
+      const key = r.sektor || 'LAINNYA';
+      counts.set(key, (counts.get(key) || 0) + 1);
+    });
+    return Array.from(counts.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([sektor, count]) => ({
+        sektor,
+        shortLabel: sektor.replace(/^MADIUN_/i, 'M'),
+        count,
+      }));
+  }, [filteredRecords]);
+
   // Re-computed Performance Matrix based on filtered data (Kolom C, B, P, T)
   const computedPerformanceMatrix = useMemo(() => {
     // Grouping by Sektor (C) and STO (P)
@@ -502,13 +524,30 @@ export default function TicketPerformanceDashboard() {
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-black text-slate-900 tracking-tight">
-              {uniqueSektors.length} Sektor
+            <div className="text-2xl font-black text-slate-900 tracking-tight tabular-nums">
+              {filteredSektorBreakdown.length} Sektor
             </div>
-            <div className="text-[11px] text-slate-500 mt-1 flex items-center space-x-2 font-medium">
-              <span className="text-amber-600 font-bold">M1: {data.records.filter(r => r.sektor.includes('1')).length}</span>
-              <span>•</span>
-              <span className="text-slate-600 font-bold">M3: {data.records.filter(r => r.sektor.includes('3')).length}</span>
+            <div className="text-[11px] text-slate-500 mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-medium tabular-nums">
+              {filteredSektorBreakdown.length === 0 ? (
+                <span className="text-slate-400">Tidak ada data</span>
+              ) : (
+                filteredSektorBreakdown.map((item, idx) => (
+                  <React.Fragment key={item.sektor}>
+                    {idx > 0 && <span>•</span>}
+                    <span
+                      className={`font-bold ${
+                        idx === 0
+                          ? 'text-amber-600'
+                          : idx === 1
+                          ? 'text-blue-600'
+                          : 'text-slate-600'
+                      }`}
+                    >
+                      {item.shortLabel}: {item.count.toLocaleString('id-ID')}
+                    </span>
+                  </React.Fragment>
+                ))
+              )}
             </div>
           </div>
         </div>
@@ -524,13 +563,21 @@ export default function TicketPerformanceDashboard() {
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-black text-slate-900 tracking-tight">
-              {data.kpis.regulerRatio}% Reguler
+            <div className="text-2xl font-black text-slate-900 tracking-tight tabular-nums">
+              {filteredData.kpis.totalTickets === 0
+                ? '0% Tiket'
+                : filteredData.kpis.totalSqm > filteredData.kpis.totalReguler
+                ? `${filteredData.kpis.sqmRatio}% SQM`
+                : `${filteredData.kpis.regulerRatio}% Reguler`}
             </div>
-            <div className="text-[11px] text-slate-500 mt-1 flex items-center space-x-2 font-medium">
-              <span className="text-sky-600 font-bold">Reg: {data.kpis.totalReguler}</span>
+            <div className="text-[11px] text-slate-500 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-medium tabular-nums">
+              <span className="text-sky-600 font-bold">
+                Reg: {filteredData.kpis.totalReguler.toLocaleString('id-ID')}
+              </span>
               <span>•</span>
-              <span className="text-purple-600 font-bold">SQM: {data.kpis.totalSqm}</span>
+              <span className="text-purple-600 font-bold">
+                SQM: {filteredData.kpis.totalSqm.toLocaleString('id-ID')}
+              </span>
             </div>
           </div>
         </div>
@@ -546,11 +593,11 @@ export default function TicketPerformanceDashboard() {
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-black text-slate-900 tracking-tight">
-              {uniqueStos.length} STO
+            <div className="text-2xl font-black text-slate-900 tracking-tight tabular-nums">
+              {filteredData.kpis.activeStos} STO
             </div>
             <p className="text-[11px] text-slate-500 mt-1 truncate">
-              MNZ, MSP, CRB, UTR
+              {filteredData.bySto.map(s => s.sto).join(', ') || '-'}
             </p>
           </div>
         </div>
@@ -566,11 +613,11 @@ export default function TicketPerformanceDashboard() {
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-black text-purple-700 tracking-tight">
-              {data.kpis.totalHvc.toLocaleString('id-ID')}
+            <div className="text-2xl font-black text-purple-700 tracking-tight tabular-nums">
+              {filteredData.kpis.totalHvc.toLocaleString('id-ID')}
             </div>
-            <p className="text-[11px] text-slate-500 mt-1 flex items-center space-x-1">
-              <span className="font-bold text-amber-600">{data.kpis.hvcRatio}%</span>
+            <p className="text-[11px] text-slate-500 mt-1 flex items-center space-x-1 tabular-nums">
+              <span className="font-bold text-amber-600">{filteredData.kpis.hvcRatio}%</span>
               <span>dari total prioritas</span>
             </p>
           </div>
@@ -771,7 +818,7 @@ export default function TicketPerformanceDashboard() {
                   let tableLabel = '';
                   if (activeViewMode === 'matrix') {
                     tableLabel = 'Tabel Sektor x STO Matrix';
-                    sampleData = data.matrixPerformance.slice(0, 25).map(m => ({
+                    sampleData = filteredData.matrixPerformance.slice(0, 25).map(m => ({
                       Sektor: m.sektor,
                       STO: m.sto,
                       Type: m.typeTiket,
@@ -783,7 +830,7 @@ export default function TicketPerformanceDashboard() {
                     }));
                   } else if (activeViewMode === 'sektor') {
                     tableLabel = 'Tabel Performansi per Sektor';
-                    sampleData = data.bySektor.map(s => ({
+                    sampleData = filteredData.bySektor.map(s => ({
                       Sektor: s.sektor,
                       'Total Tiket': s.totalTiket,
                       'Reguler': s.regulerCount,
@@ -794,7 +841,7 @@ export default function TicketPerformanceDashboard() {
                     }));
                   } else if (activeViewMode === 'sto') {
                     tableLabel = 'Tabel Performansi per STO';
-                    sampleData = data.bySto.slice(0, 25).map(s => ({
+                    sampleData = filteredData.bySto.slice(0, 25).map(s => ({
                       STO: s.sto,
                       Sektor: s.sektor,
                       'Total Tiket': s.totalTiket,
@@ -804,7 +851,7 @@ export default function TicketPerformanceDashboard() {
                     }));
                   } else {
                     tableLabel = 'Tabel Performansi Type Tiket & HVC';
-                    sampleData = data.byHvc.map(c => ({
+                    sampleData = filteredData.byHvc.map(c => ({
                       HVC: c.flagHvc,
                       'Total Tiket': c.totalTiket,
                       'Reguler': c.regulerTiket,
@@ -819,12 +866,12 @@ export default function TicketPerformanceDashboard() {
                     tableLabel,
                     {
                       'Mode Tampilan': activeViewMode.toUpperCase(),
-                      'Total Tiket': data.kpis.totalTickets,
-                      'Rata-rata TTR': `${formatTwoDigits(data.kpis.avgTtrHours)} Jam`,
-                      'Overall Close Rate': `${formatTwoDigits(data.kpis.overallCloseRate)}%`,
-                      'Tiket Reguler': data.kpis.totalReguler,
-                      'Tiket SQM': data.kpis.totalSqm,
-                      'Tiket HVC': data.kpis.totalHvc,
+                      'Total Tiket': filteredData.kpis.totalTickets,
+                      'Rata-rata TTR': `${formatTwoDigits(filteredData.kpis.avgTtrHours)} Jam`,
+                      'Overall Close Rate': `${formatTwoDigits(filteredData.kpis.overallCloseRate)}%`,
+                      'Tiket Reguler': filteredData.kpis.totalReguler,
+                      'Tiket SQM': filteredData.kpis.totalSqm,
+                      'Tiket HVC': filteredData.kpis.totalHvc,
                     },
                     sampleData,
                     { 'Mode Agregasi': activeViewMode },
@@ -970,7 +1017,7 @@ export default function TicketPerformanceDashboard() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700 font-medium">
-                {data.bySektor.map((s, idx) => (
+                {filteredData.bySektor.map((s, idx) => (
                   <tr key={idx} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-4 px-4 font-bold text-slate-900 flex items-center space-x-2">
                       <Building2 className="w-4 h-4 text-red-500 shrink-0" />
@@ -1036,7 +1083,7 @@ export default function TicketPerformanceDashboard() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700 font-medium">
-                {data.bySto.map((st, idx) => (
+                {filteredData.bySto.map((st, idx) => (
                   <tr key={idx} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-3.5 px-4 font-mono font-black text-slate-900 text-sm">
                       <span className="bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
@@ -1080,7 +1127,7 @@ export default function TicketPerformanceDashboard() {
                   <span>Performansi Type Tiket</span>
                 </h4>
                 <div className="space-y-3">
-                  {data.byTypeTiket.map((t, idx) => (
+                  {filteredData.byTypeTiket.map((t, idx) => (
                     <div key={idx} className="bg-white p-4 rounded-xl border border-slate-200/60 shadow-xs">
                       <div className="flex justify-between items-center mb-2">
                         <span className="text-sm font-black text-slate-900">{t.typeTiket}</span>
@@ -1114,7 +1161,7 @@ export default function TicketPerformanceDashboard() {
                   <span>Performansi Kategori HVC</span>
                 </h4>
                 <div className="space-y-3">
-                  {data.byHvc.map((h, idx) => (
+                  {filteredData.byHvc.map((h, idx) => (
                     <div key={idx} className="bg-white p-4 rounded-xl border border-slate-200/60 shadow-xs">
                       <div className="flex justify-between items-center mb-2">
                         <span className="text-sm font-black text-slate-900">{h.flagHvc}</span>

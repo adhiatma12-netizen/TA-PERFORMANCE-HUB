@@ -17,6 +17,7 @@ import { rawProvisioningData, ProvisioningRow } from './data/provisioningStats';
 import { fallbackIndibizzData } from './data/indibizzFallbackData';
 import { parseCSV } from './lib/googleSheets';
 import { fetchUserAccounts } from './lib/auth';
+import { useLanguage, HeaderLanguageSwitcher } from './lib/i18n';
 
 // Import Icons
 import {
@@ -186,6 +187,8 @@ function getMonthData(baseData: PerformanceDashboardData, month: string): Perfor
 }
 
 export default function App() {
+  const { t, language } = useLanguage();
+
   // User Authentication State
   const [currentUser, setCurrentUser] = useState<string | null>(() => {
     return localStorage.getItem('telkom_akses_auth_user') || sessionStorage.getItem('telkom_akses_auth_user') || null;
@@ -549,7 +552,7 @@ export default function App() {
                   sessionStorage.removeItem('telkom_akses_welcome_dismissed');
                 }}
                 className="flex items-center space-x-3.5 text-left group cursor-pointer p-1 -m-1 rounded-2xl hover:bg-slate-900/80 transition-all focus:outline-none focus:ring-2 focus:ring-red-500/40"
-                title="Kembali ke Halaman Sambutan (Welcome Page)"
+                title={t('backToWelcome', 'Kembali ke Halaman Sambutan (Welcome Page)')}
                 id="brand-header-title-box"
               >
                 {/* Logo Telkom Akses */}
@@ -575,24 +578,27 @@ export default function App() {
                   <p className="text-[10px] text-slate-400 uppercase tracking-[0.2em] font-black font-mono flex items-center gap-1.5">
                     <span>Performance Control Hub</span>
                     <span className="hidden lg:inline text-[9px] text-red-400/80 font-normal font-sans opacity-0 group-hover:opacity-100 transition-opacity">
-                      • Beranda
+                      {language === 'en' ? '• Home' : '• Beranda'}
                     </span>
                   </p>
                 </div>
               </button>
             </div>
 
-            {/* SISI KANAN: Detail User dan Menu Keluar (+ Aksi PDF) */}
+            {/* SISI KANAN: Pilihan Bahasa, Detail User, Menu Keluar (+ Aksi PDF) */}
             <div className="flex items-center space-x-2.5">
+              {/* Language Switcher with Flags - Sama persis seperti Welcome Page */}
+              <HeaderLanguageSwitcher variant="dark" />
+
               {/* Download PDF Button */}
               <button
                 onClick={handleDownloadPDF}
                 className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 bg-red-600/90 hover:bg-red-600 text-white rounded-lg transition-all border border-red-500/80 cursor-pointer shadow-xs text-xs font-bold"
-                title="Download PDF Resume Performansi (Sesuai Halaman Aktif)"
+                title={t('pdfResumeTooltip', 'Download PDF Resume Performansi (Sesuai Halaman Aktif)')}
                 id="btn-header-download-pdf"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>PDF Resume</span>
+                <span>{t('pdfResume', 'PDF Resume')}</span>
               </button>
 
               {/* Detail User (Nama & Role) */}
@@ -602,9 +608,12 @@ export default function App() {
                   {currentUser ? currentUser.charAt(0).toUpperCase() : <User className="w-3.5 h-3.5" />}
                 </div>
                 <div className="flex flex-col text-left">
-                  <span className="text-slate-200 font-bold max-w-[130px] truncate leading-tight" title={currentUser}>
-                    {currentUser}
-                  </span>
+                  <div className="flex items-center gap-1">
+                    <span className="text-[10px] text-slate-400 font-medium">{t('user', 'User')}:</span>
+                    <span className="text-slate-200 font-bold max-w-[130px] truncate leading-tight" title={currentUser}>
+                      {currentUser}
+                    </span>
+                  </div>
                   {currentUserRole && (
                     <span className={`text-[9px] font-black uppercase tracking-wider ${
                       isOwner ? 'text-amber-400' : 'text-slate-400'
@@ -619,11 +628,11 @@ export default function App() {
               <button
                 onClick={handleLogout}
                 className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-red-600/20 cursor-pointer flex items-center space-x-1.5 active:scale-95 ml-1"
-                title="Keluar dari Aplikasi (Logout)"
+                title={t('logoutTooltip', 'Keluar dari Akun (Logout)')}
                 id="btn-header-logout"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                <span>Keluar</span>
+                <span className="hidden sm:inline">{t('logout', 'Keluar')}</span>
               </button>
             </div>
           </div>
@@ -650,7 +659,7 @@ export default function App() {
               <div className="flex items-center space-x-2">
                 <div className="w-2.5 h-2.5 rounded-full bg-red-600 animate-pulse" />
                 <span className="text-xs font-black uppercase tracking-wider text-slate-700 font-mono">
-                  Menu Halaman
+                  {t('pageMenu', 'Menu Halaman')}
                 </span>
               </div>
             )}
@@ -659,7 +668,7 @@ export default function App() {
             <button
               onClick={toggleSidebar}
               className={`flex items-center justify-center p-2 bg-white hover:bg-red-50 text-slate-600 hover:text-red-600 border border-slate-300 rounded-xl transition-all shadow-2xs cursor-pointer group ${!isSidebarOpen ? 'w-10 h-10' : ''}`}
-              title={isSidebarOpen ? "Sembunyikan Menu (Hide)" : "Tampilkan Menu Penuh (Unhide)"}
+              title={isSidebarOpen ? t('hideMenu', 'Sembunyikan Menu (Hide)') : t('unhideMenu', 'Tampilkan Menu Penuh (Unhide)')}
               id="btn-sidebar-arrow-toggle"
             >
               {isSidebarOpen ? (
@@ -681,7 +690,7 @@ export default function App() {
                     ? 'bg-red-600 text-white shadow-md shadow-red-600/25 ring-2 ring-red-600/30'
                     : 'bg-white text-slate-700 hover:bg-red-50 hover:text-red-600 border border-slate-300/90 shadow-2xs'
                 }`}
-                title="Performansi Bisnis"
+                title={t('menuBusiness', 'Performansi Bisnis')}
                 id="sidebar-collapsed-icon-business"
               >
                 <BarChart3 className="w-5 h-5" />
@@ -695,7 +704,7 @@ export default function App() {
                     ? 'bg-red-600 text-white shadow-md shadow-red-600/25 ring-2 ring-red-600/30'
                     : 'bg-white text-slate-700 hover:bg-red-50 hover:text-red-600 border border-slate-300/90 shadow-2xs'
                 }`}
-                title="Performansi Assurance (Tiket & Gangguan)"
+                title={t('menuAssurance', 'Performansi Assurance')}
                 id="sidebar-collapsed-icon-assurance"
               >
                 <ShieldCheck className="w-5 h-5" />
@@ -709,7 +718,7 @@ export default function App() {
                     ? 'bg-red-600 text-white shadow-md shadow-red-600/25 ring-2 ring-red-600/30'
                     : 'bg-white text-slate-700 hover:bg-red-50 hover:text-red-600 border border-slate-300/90 shadow-2xs'
                 }`}
-                title="Performansi Provisioning (Pasang Baru All)"
+                title={t('menuProvisioning', 'Performansi Provisioning')}
                 id="sidebar-collapsed-icon-provisioning"
               >
                 <UserPlus className="w-5 h-5" />
@@ -723,7 +732,7 @@ export default function App() {
                     ? 'bg-red-600 text-white shadow-md shadow-red-600/25 ring-2 ring-red-600/30'
                     : 'bg-white text-slate-700 hover:bg-red-50 hover:text-red-600 border border-slate-300/90 shadow-2xs'
                 }`}
-                title="Performansi QE (Safety & Mutu K3)"
+                title={t('menuQe', 'Performansi QE')}
                 id="sidebar-collapsed-icon-qe"
               >
                 <ClipboardCheck className="w-5 h-5" />
@@ -737,7 +746,7 @@ export default function App() {
                     ? 'bg-red-600 text-white shadow-md shadow-red-600/25 ring-2 ring-red-600/30'
                     : 'bg-white text-slate-700 hover:bg-red-50 hover:text-red-600 border border-slate-300/90 shadow-2xs'
                 }`}
-                title="Performansi Teknisi (Produktivitas & Leaderboard)"
+                title={t('menuTechnician', 'Performansi Teknisi')}
                 id="sidebar-collapsed-icon-technician"
               >
                 <Users className="w-5 h-5" />
@@ -751,13 +760,13 @@ export default function App() {
                     ? 'bg-red-600 text-white shadow-md shadow-red-600/25 ring-2 ring-red-600/30'
                     : 'bg-white text-slate-700 hover:bg-red-50 hover:text-red-600 border border-slate-300/90 shadow-2xs'
                 }`}
-                title="ADO Branch Madiun (Peta Wilayah Sektor, Teknisi & Battle Map ISP)"
+                title={t('menuAdo', 'ADO Branch Madiun')}
                 id="sidebar-collapsed-icon-ado"
               >
                 <Compass className="w-5 h-5" />
               </button>
 
-              {/* Icon 6: Kelola Data (Khusus OWNER) */}
+              {/* Icon 7: Kelola Data (Khusus OWNER) */}
               {isOwner && (
                 <button
                   onClick={() => handleNavigateTab('kelola-data')}
@@ -766,7 +775,7 @@ export default function App() {
                       ? 'bg-red-600 text-white shadow-md shadow-red-600/25 ring-2 ring-red-600/30'
                       : 'bg-white text-slate-700 hover:bg-red-50 hover:text-red-600 border border-slate-300/90 shadow-2xs'
                   }`}
-                  title="Kelola Data (OWNER - Spreadsheet & Konfigurasi)"
+                  title={t('menuKelolaData', 'Kelola Data')}
                   id="sidebar-collapsed-icon-kelola-data"
                 >
                   <Database className="w-5 h-5" />
@@ -799,9 +808,9 @@ export default function App() {
                       <BarChart3 className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-xs font-bold truncate leading-tight">Performansi Bisnis</div>
+                      <div className="text-xs font-bold truncate leading-tight">{t('menuBusiness', 'Performansi Bisnis')}</div>
                       <div className={`text-[10px] leading-tight truncate mt-0.5 ${activeTab === 'business' ? 'text-red-100' : 'text-slate-400'}`}>
-                        Budget Commite Branch
+                        {t('menuBusinessSub', 'Budget Commite Branch')}
                       </div>
                     </div>
                   </button>
@@ -813,7 +822,7 @@ export default function App() {
                         ? 'bg-red-700/40 hover:bg-red-700 text-white border border-red-500/40'
                         : 'bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-800 border border-slate-300 shadow-2xs'
                     }`}
-                    title={expandedMenus.business ? 'Sembunyikan Sub Halaman (-)' : 'Tampilkan Sub Halaman (+)'}
+                    title={expandedMenus.business ? t('hideSubpages', 'Sembunyikan Sub Halaman (-)') : t('showSubpages', 'Tampilkan Sub Halaman (+)')}
                   >
                     {expandedMenus.business ? (
                       <Minus className="w-3.5 h-3.5" />
@@ -838,7 +847,7 @@ export default function App() {
                       }`}
                     >
                       <TrendingUp className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'business' && businessSubTab === 'kpi' ? 'text-red-600' : 'text-slate-400'}`} />
-                      <span className="truncate text-[11px] leading-tight">Ringkasan & KPI Finansial</span>
+                      <span className="truncate text-[11px] leading-tight">{t('subBusinessKpi', 'Ringkasan & KPI Finansial')}</span>
                     </button>
                     <button
                       onClick={() => {
@@ -852,7 +861,7 @@ export default function App() {
                       }`}
                     >
                       <BarChart2 className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'business' && businessSubTab === 'trend' ? 'text-red-600' : 'text-slate-400'}`} />
-                      <span className="truncate text-[11px] leading-tight">Trend Finansial Perbulan</span>
+                      <span className="truncate text-[11px] leading-tight">{t('subBusinessTrend', 'Trend Finansial Perbulan')}</span>
                     </button>
                     <button
                       onClick={() => {
@@ -866,7 +875,7 @@ export default function App() {
                       }`}
                     >
                       <Briefcase className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'business' && businessSubTab === 'portfolio' ? 'text-red-600' : 'text-slate-400'}`} />
-                      <span className="truncate text-[11px] leading-tight">Detail Portofolio & Program</span>
+                      <span className="truncate text-[11px] leading-tight">{t('subBusinessPortfolio', 'Detail Portofolio & Program')}</span>
                     </button>
                   </div>
                 )}
@@ -894,9 +903,9 @@ export default function App() {
                       <ShieldCheck className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-xs font-bold truncate leading-tight">Performansi Assurance</div>
+                      <div className="text-xs font-bold truncate leading-tight">{t('menuAssurance', 'Performansi Assurance')}</div>
                       <div className={`text-[10px] leading-tight truncate mt-0.5 ${activeTab === 'assurance' ? 'text-red-100' : 'text-slate-400'}`}>
-                        Tiket & Penanganan Gangguan
+                        {t('menuAssuranceSub', 'Tiket & Penanganan Gangguan')}
                       </div>
                     </div>
                   </button>
@@ -908,7 +917,7 @@ export default function App() {
                         ? 'bg-red-700/40 hover:bg-red-700 text-white border border-red-500/40'
                         : 'bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-800 border border-slate-300 shadow-2xs'
                     }`}
-                    title={expandedMenus.assurance ? 'Sembunyikan Sub Halaman (-)' : 'Tampilkan Sub Halaman (+)'}
+                    title={expandedMenus.assurance ? t('hideSubpages', 'Sembunyikan Sub Halaman (-)') : t('showSubpages', 'Tampilkan Sub Halaman (+)')}
                   >
                     {expandedMenus.assurance ? (
                       <Minus className="w-3.5 h-3.5" />
@@ -934,7 +943,7 @@ export default function App() {
                       id="sidebar-subtab-kpi-imbal-jasa"
                     >
                       <Award className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'assurance' && assuranceSubTab === 'kpi_imbal_jasa' ? 'text-red-600' : 'text-slate-400'}`} />
-                      <span className="truncate text-[11px] leading-tight">KPI Assurance</span>
+                      <span className="truncate text-[11px] leading-tight">{t('subAssuranceKpiAssurance', 'KPI IMBAL JASA')}</span>
                     </button>
                     <button
                       onClick={() => {
@@ -949,7 +958,22 @@ export default function App() {
                       id="sidebar-subtab-kpi-pi-laten"
                     >
                       <Layers className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'assurance' && assuranceSubTab === 'kpi_pi_laten' ? 'text-red-600' : 'text-slate-400'}`} />
-                      <span className="truncate text-[11px] leading-tight">KPI PI LATEN</span>
+                      <span className="truncate text-[11px] leading-tight">{t('subAssuranceKpiPiLaten', 'KPI PI LATEN')}</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        handleNavigateTab('assurance');
+                        setAssuranceSubTab('kpi_wisa');
+                      }}
+                      className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg text-left text-xs transition-all cursor-pointer ${
+                        activeTab === 'assurance' && assuranceSubTab === 'kpi_wisa'
+                          ? 'bg-red-50 text-red-700 font-bold border border-red-200/60 shadow-2xs'
+                          : 'text-slate-600 hover:bg-white hover:text-slate-900 font-medium border border-transparent'
+                      }`}
+                      id="sidebar-subtab-kpi-wisa"
+                    >
+                      <BarChart2 className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'assurance' && assuranceSubTab === 'kpi_wisa' ? 'text-red-600' : 'text-slate-400'}`} />
+                      <span className="truncate text-[11px] leading-tight">{t('subAssuranceKpiWisa', 'KPI-WISA')}</span>
                     </button>
                     <button
                       onClick={() => {
@@ -963,7 +987,7 @@ export default function App() {
                       }`}
                     >
                       <Ticket className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'assurance' && assuranceSubTab === 'ticket_perf' ? 'text-red-600' : 'text-slate-400'}`} />
-                      <span className="truncate text-[11px] leading-tight">Performansi Tiket</span>
+                      <span className="truncate text-[11px] leading-tight">{t('subAssuranceTicketPerf', 'Performansi Tiket')}</span>
                     </button>
                     <button
                       onClick={() => {
@@ -977,7 +1001,7 @@ export default function App() {
                       }`}
                     >
                       <Activity className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'assurance' && assuranceSubTab === 'operations' ? 'text-red-600' : 'text-slate-400'}`} />
-                      <span className="truncate text-[11px] leading-tight">Evaluasi Solusi Tiket</span>
+                      <span className="truncate text-[11px] leading-tight">{t('subAssuranceOperations', 'Evaluasi Solusi Tiket')}</span>
                     </button>
                     <button
                       onClick={() => {
@@ -991,7 +1015,7 @@ export default function App() {
                       }`}
                     >
                       <FileSpreadsheet className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'assurance' && assuranceSubTab === 'ticket_logs' ? 'text-red-600' : 'text-slate-400'}`} />
-                      <span className="truncate text-[11px] leading-tight">Detail Transaksi & Log Tiket</span>
+                      <span className="truncate text-[11px] leading-tight">{t('subAssuranceTicketLogs', 'Detail Transaksi & Log Tiket')}</span>
                     </button>
                   </div>
                 )}
@@ -1019,9 +1043,9 @@ export default function App() {
                       <UserPlus className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-xs font-bold truncate leading-tight">Performansi Provisioning</div>
+                      <div className="text-xs font-bold truncate leading-tight">{t('menuProvisioning', 'Performansi Provisioning')}</div>
                       <div className={`text-[10px] leading-tight truncate mt-0.5 ${activeTab === 'provisioning' ? 'text-red-100' : 'text-slate-400'}`}>
-                        Pasang Baru All
+                        {t('menuProvisioningSub', 'Pasang Baru All')}
                       </div>
                     </div>
                   </button>
@@ -1033,7 +1057,7 @@ export default function App() {
                         ? 'bg-red-700/40 hover:bg-red-700 text-white border border-red-500/40'
                         : 'bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-800 border border-slate-300 shadow-2xs'
                     }`}
-                    title={expandedMenus.provisioning ? 'Sembunyikan Sub Halaman (-)' : 'Tampilkan Sub Halaman (+)'}
+                    title={expandedMenus.provisioning ? t('hideSubpages', 'Sembunyikan Sub Halaman (-)') : t('showSubpages', 'Tampilkan Sub Halaman (+)')}
                   >
                     {expandedMenus.provisioning ? (
                       <Minus className="w-3.5 h-3.5" />
@@ -1058,7 +1082,7 @@ export default function App() {
                       }`}
                     >
                       <PieChart className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'provisioning' && provisioningSubTab === 'sektor' ? 'text-red-600' : 'text-slate-400'}`} />
-                      <span className="truncate text-[11px] leading-tight">Kinerja Sektor & Bulanan</span>
+                      <span className="truncate text-[11px] leading-tight">{t('subProvisioningSector', 'Kinerja Sektor & Bulanan')}</span>
                     </button>
                     <button
                       onClick={() => {
@@ -1072,7 +1096,7 @@ export default function App() {
                       }`}
                     >
                       <Table className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'provisioning' && provisioningSubTab === 'tabel' ? 'text-red-600' : 'text-slate-400'}`} />
-                      <span className="truncate text-[11px] leading-tight">Trend Bulanan & Kpro</span>
+                      <span className="truncate text-[11px] leading-tight">{t('subProvisioningTable', 'Trend Bulanan & Kpro')}</span>
                     </button>
                     <button
                       onClick={() => {
@@ -1086,7 +1110,7 @@ export default function App() {
                       }`}
                     >
                       <Globe className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'provisioning' && provisioningSubTab === 'peta' ? 'text-red-600' : 'text-slate-400'}`} />
-                      <span className="truncate text-[11px] leading-tight">Peta Koordinat Realisasi</span>
+                      <span className="truncate text-[11px] leading-tight">{t('subProvisioningMap', 'Peta Koordinat Realisasi')}</span>
                     </button>
                   </div>
                 )}
@@ -1114,9 +1138,9 @@ export default function App() {
                       <ClipboardCheck className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-xs font-bold truncate leading-tight">Performansi QE</div>
+                      <div className="text-xs font-bold truncate leading-tight">{t('menuQe', 'Performansi QE')}</div>
                       <div className={`text-[10px] leading-tight truncate mt-0.5 ${activeTab === 'qe' ? 'text-red-100' : 'text-slate-400'}`}>
-                        Safety & Mutu K3 Service Area
+                        {t('menuQeSub', 'Safety & Mutu K3 Service Area')}
                       </div>
                     </div>
                   </button>
@@ -1128,7 +1152,7 @@ export default function App() {
                         ? 'bg-red-700/40 hover:bg-red-700 text-white border border-red-500/40'
                         : 'bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-800 border border-slate-300 shadow-2xs'
                     }`}
-                    title={expandedMenus.qe ? 'Sembunyikan Sub Halaman (-)' : 'Tampilkan Sub Halaman (+)'}
+                    title={expandedMenus.qe ? t('hideSubpages', 'Sembunyikan Sub Halaman (-)') : t('showSubpages', 'Tampilkan Sub Halaman (+)')}
                   >
                     {expandedMenus.qe ? (
                       <Minus className="w-3.5 h-3.5" />
@@ -1153,7 +1177,7 @@ export default function App() {
                       }`}
                     >
                       <Layers className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'qe' && qeSubTab === 'main' ? 'text-red-600' : 'text-slate-400'}`} />
-                      <span className="truncate text-[11px] leading-tight">Performansi & Tren Grafik</span>
+                      <span className="truncate text-[11px] leading-tight">{t('subQeMain', 'Performansi & Tren Grafik')}</span>
                     </button>
                     <button
                       onClick={() => {
@@ -1167,7 +1191,7 @@ export default function App() {
                       }`}
                     >
                       <Table className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'qe' && qeSubTab === 'detail' ? 'text-red-600' : 'text-slate-400'}`} />
-                      <span className="truncate text-[11px] leading-tight">Detail Transaksi & Rekap</span>
+                      <span className="truncate text-[11px] leading-tight">{t('subQeDetail', 'Detail Transaksi & Rekap')}</span>
                     </button>
                   </div>
                 )}
@@ -1195,9 +1219,9 @@ export default function App() {
                       <Users className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-xs font-bold truncate leading-tight">Performansi Teknisi</div>
+                      <div className="text-xs font-bold truncate leading-tight">{t('menuTechnician', 'Performansi Teknisi')}</div>
                       <div className={`text-[10px] leading-tight truncate mt-0.5 ${activeTab === 'technician' ? 'text-red-100' : 'text-slate-400'}`}>
-                        Produktivitas & Leaderboard
+                        {t('menuTechnicianSub', 'Produktivitas & Leaderboard')}
                       </div>
                     </div>
                   </button>
@@ -1209,7 +1233,7 @@ export default function App() {
                         ? 'bg-red-700/40 hover:bg-red-700 text-white border border-red-500/40'
                         : 'bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-800 border border-slate-300 shadow-2xs'
                     }`}
-                    title={expandedMenus.technician ? 'Sembunyikan Sub Halaman (-)' : 'Tampilkan Sub Halaman (+)'}
+                    title={expandedMenus.technician ? t('hideSubpages', 'Sembunyikan Sub Halaman (-)') : t('showSubpages', 'Tampilkan Sub Halaman (+)')}
                   >
                     {expandedMenus.technician ? (
                       <Minus className="w-3.5 h-3.5" />
@@ -1234,7 +1258,7 @@ export default function App() {
                       }`}
                     >
                       <Award className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'technician' && technicianSubTab === 'leaderboard' ? 'text-red-600' : 'text-slate-400'}`} />
-                      <span className="truncate text-[11px] leading-tight">Leaderboard & Profil Teknisi</span>
+                      <span className="truncate text-[11px] leading-tight">{t('subTechnicianLeaderboard', 'Leaderboard & Profil Teknisi')}</span>
                     </button>
                     <button
                       onClick={() => {
@@ -1248,7 +1272,7 @@ export default function App() {
                       }`}
                     >
                       <Activity className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'technician' && technicianSubTab === 'progress' ? 'text-red-600' : 'text-slate-400'}`} />
-                      <span className="truncate text-[11px] leading-tight">Tracking Progres Harian</span>
+                      <span className="truncate text-[11px] leading-tight">{t('subTechnicianProgress', 'Tracking Progres Harian')}</span>
                     </button>
                   </div>
                 )}
@@ -1276,9 +1300,9 @@ export default function App() {
                       <Compass className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-xs font-bold truncate leading-tight">ADO Branch Madiun</div>
+                      <div className="text-xs font-bold truncate leading-tight">{t('menuAdo', 'ADO Branch Madiun')}</div>
                       <div className={`text-[10px] leading-tight truncate mt-0.5 ${activeTab === 'ado' ? 'text-red-100' : 'text-slate-400'}`}>
-                        Peta Sektor, Teknisi & Battle Map
+                        {t('menuAdoSub', 'Peta Sektor, Teknisi & Battle Map')}
                       </div>
                     </div>
                   </button>
@@ -1290,7 +1314,7 @@ export default function App() {
                         ? 'bg-red-700/40 hover:bg-red-700 text-white border border-red-500/40'
                         : 'bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-800 border border-slate-300 shadow-2xs'
                     }`}
-                    title={expandedMenus.ado ? 'Sembunyikan Sub Halaman (-)' : 'Tampilkan Sub Halaman (+)'}
+                    title={expandedMenus.ado ? t('hideSubpages', 'Sembunyikan Sub Halaman (-)') : t('showSubpages', 'Tampilkan Sub Halaman (+)')}
                   >
                     {expandedMenus.ado ? (
                       <Minus className="w-3.5 h-3.5" />
@@ -1315,7 +1339,7 @@ export default function App() {
                       }`}
                     >
                       <Globe className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'ado' && adoSubTab === 'peta' ? 'text-red-600' : 'text-slate-400'}`} />
-                      <span className="truncate text-[11px] leading-tight">Peta Wilayah & Kecamatan</span>
+                      <span className="truncate text-[11px] leading-tight">{t('subAdoMap', 'Peta Wilayah & Kecamatan')}</span>
                     </button>
                     <button
                       onClick={() => {
@@ -1330,13 +1354,13 @@ export default function App() {
                       }`}
                     >
                       <Swords className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'ado' && adoSubTab === 'battlemap' ? 'text-red-600' : 'text-slate-400'}`} />
-                      <span className="truncate text-[11px] leading-tight">Battle Map Kompetitor ISP</span>
+                      <span className="truncate text-[11px] leading-tight">{t('subAdoBattleMap', 'Battle Map Kompetitor ISP')}</span>
                     </button>
                   </div>
                 )}
               </div>
 
-              {/* Item 6: Kelola Data (Khusus OWNER) */}
+              {/* Item 7: Kelola Data (Khusus OWNER) */}
               {isOwner && (
                 <div className={`rounded-xl overflow-hidden transition-all border ${
                   activeTab === 'kelola-data'
@@ -1360,13 +1384,13 @@ export default function App() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center space-x-1.5 min-w-0">
-                          <span className="text-xs font-bold truncate leading-tight">Kelola Data</span>
+                          <span className="text-xs font-bold truncate leading-tight">{t('menuKelolaData', 'Kelola Data')}</span>
                           <span className="px-1.5 py-0.5 bg-amber-400 text-slate-900 text-[8px] font-black uppercase rounded tracking-wider shrink-0 shadow-2xs">
                             OWNER
                           </span>
                         </div>
                         <div className={`text-[10px] leading-tight truncate mt-0.5 ${activeTab === 'kelola-data' ? 'text-red-100' : 'text-slate-400'}`}>
-                          Link Spreadsheet & Sinkronisasi
+                          {t('menuKelolaDataSub', 'Link Spreadsheet & Sinkronisasi')}
                         </div>
                       </div>
                     </button>
@@ -1378,7 +1402,7 @@ export default function App() {
                           ? 'bg-red-700/40 hover:bg-red-700 text-white border border-red-500/40'
                           : 'bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-800 border border-slate-300 shadow-2xs'
                       }`}
-                      title={expandedMenus['kelola-data'] ? 'Sembunyikan Sub Halaman (-)' : 'Tampilkan Sub Halaman (+)'}
+                      title={expandedMenus['kelola-data'] ? t('hideSubpages', 'Sembunyikan Sub Halaman (-)') : t('showSubpages', 'Tampilkan Sub Halaman (+)')}
                     >
                       {expandedMenus['kelola-data'] ? (
                         <Minus className="w-3.5 h-3.5" />
@@ -1404,7 +1428,7 @@ export default function App() {
                         }`}
                       >
                         <FileSpreadsheet className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'kelola-data' && kelolaDataSubTab === 'sheets' ? 'text-red-600' : 'text-slate-400'}`} />
-                        <span className="truncate text-[11px] leading-tight">Daftar Link Spreadsheet</span>
+                        <span className="truncate text-[11px] leading-tight">{t('subKelolaDataSheets', 'Daftar Link Spreadsheet')}</span>
                       </button>
                       <button
                         onClick={() => {
@@ -1415,11 +1439,11 @@ export default function App() {
                         className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg text-left text-xs transition-all cursor-pointer ${
                           activeTab === 'kelola-data' && kelolaDataSubTab === 'indicators'
                             ? 'bg-red-50 text-red-700 font-bold border border-red-200/60 shadow-2xs'
-                            : 'text-slate-600 hover:bg-white hover:text-slate-900 font-medium border border-transparent'
+                          : 'text-slate-600 hover:bg-white hover:text-slate-900 font-medium border border-transparent'
                         }`}
                       >
                         <Table className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'kelola-data' && kelolaDataSubTab === 'indicators' ? 'text-red-600' : 'text-slate-400'}`} />
-                        <span className="truncate text-[11px] leading-tight">Kamus Data & Indikator</span>
+                        <span className="truncate text-[11px] leading-tight">{t('subKelolaDataIndicators', 'Kamus Data & Indikator')}</span>
                       </button>
                       <button
                         onClick={() => {
@@ -1434,7 +1458,7 @@ export default function App() {
                         }`}
                       >
                         <ShieldCheck className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'kelola-data' && kelolaDataSubTab === 'users' ? 'text-red-600' : 'text-slate-400'}`} />
-                        <span className="truncate text-[11px] leading-tight">Referensi Hak Akses User</span>
+                        <span className="truncate text-[11px] leading-tight">{t('subKelolaDataUsers', 'Referensi Hak Akses User')}</span>
                       </button>
                     </div>
                   )}
@@ -1471,58 +1495,73 @@ export default function App() {
               <span>
                 {activeTab === 'business' && (
                   businessSubTab === 'kpi'
-                    ? '📈 Performansi Bisnis - Ringkasan & KPI Finansial'
+                    ? t('stageBusinessKpi', '📈 Performansi Bisnis - Ringkasan & KPI Finansial')
                     : businessSubTab === 'trend'
-                    ? '📊 Performansi Bisnis - Trend Finansial Perbulan'
-                    : '💼 Performansi Bisnis - Detail Portofolio & Program'
+                    ? t('stageBusinessTrend', '📊 Performansi Bisnis - Trend Finansial Perbulan')
+                    : t('stageBusinessPortfolio', '💼 Performansi Bisnis - Detail Portofolio & Program')
                 )}
                 {activeTab === 'assurance' && (
                   assuranceSubTab === 'kpi_imbal_jasa'
-                    ? '🏆 Performansi Assurance - KPI Assurance'
+                    ? t('stageAssuranceKpiAssurance', '🏆 Performansi Assurance - KPI IMBAL JASA')
                     : assuranceSubTab === 'kpi_pi_laten'
-                    ? '🏆 Performansi Assurance - KPI PI LATEN'
+                    ? t('stageAssuranceKpiPiLaten', '🏆 Performansi Assurance - KPI PI LATEN')
+                    : assuranceSubTab === 'kpi_wisa'
+                    ? t('stageAssuranceKpiWisa', '📊 Performansi Assurance - KPI-WISA')
                     : assuranceSubTab === 'ticket_perf'
-                    ? '🛠️ Ringkasan & Agregasi Tiket'
+                    ? t('stageAssuranceTicketPerf', '🛠️ Ringkasan & Agregasi Tiket')
                     : assuranceSubTab === 'operations'
-                    ? '🛠️ Evaluasi Solusi Tiket'
+                    ? t('stageAssuranceOperations', '🛠️ Evaluasi Solusi Tiket')
                     : assuranceSubTab === 'ticket_logs'
-                    ? '📋 Detail Transaksi & Log Tiket'
+                    ? t('stageAssuranceTicketLogs', '📋 Detail Transaksi & Log Tiket')
                     : assuranceSubTab === 'kpi_ioan'
-                    ? '🏆 Performansi Assurance - KPI IOAN'
-                    : '🏆 Performansi Assurance - KPI Assurance'
+                    ? t('stageAssuranceKpiIoan', '🏆 Performansi Assurance - KPI IOAN')
+                    : t('stageAssuranceKpiAssurance', '🏆 Performansi Assurance - KPI IMBAL JASA')
                 )}
-                {activeTab === 'provisioning' && '📦 Performansi Provisioning'}
-                {activeTab === 'qe' && '🛡️ Evaluasi QE Service Area'}
-                {activeTab === 'technician' && '👷 Produktivitas, Rating & Leaderboard Teknisi Lapangan'}
-                {activeTab === 'ado' && '🗺️ ADO Branch Madiun — Peta Sektor, Teknisi & Battle Map Kompetitor'}
-                {activeTab === 'kelola-data' && '🗄️ Kelola Data, Link Spreadsheet & All Indikator Data'}
+                {activeTab === 'provisioning' && t('stageProvisioning', '📦 Performansi Provisioning')}
+                {activeTab === 'qe' && t('stageQe', '🛡️ Evaluasi QE Service Area')}
+                {activeTab === 'technician' && t('stageTechnician', '👷 Produktivitas, Rating & Leaderboard Teknisi Lapangan')}
+                {activeTab === 'ado' && t('stageAdo', '🗺️ ADO Branch Madiun — Peta Sektor, Teknisi & Battle Map Kompetitor')}
+                {activeTab === 'kelola-data' && t('stageKelolaData', '🗄️ Kelola Data, Link Spreadsheet & All Indikator Data')}
               </span>
             </h2>
           </div>
           
           <div className="mt-4 md:mt-0 flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500">
+            <a
+              href="/Laporan_Audit_Keamanan_Telkom_Akses.pdf"
+              download="Laporan_Audit_Keamanan_Telkom_Akses.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center space-x-1.5 px-3 py-1 text-xs font-bold rounded-md transition-all border shadow-xs cursor-pointer bg-slate-900 hover:bg-slate-800 text-amber-400 border-slate-800 active:scale-95"
+              title="Unduh Resmi Dokumen PDF Laporan Audit Keamanan Sistem & VAPT"
+              id="btn-download-security-audit-pdf"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Audit Security (PDF)</span>
+            </a>
+
             <button
               onClick={() => setShowPdfModal(true)}
               className="inline-flex items-center space-x-1.5 px-3 py-1 text-xs font-bold rounded-md transition-all border shadow-xs cursor-pointer bg-red-600 hover:bg-red-700 text-white border-red-600 active:scale-95"
-              title="Download PDF Resume Performansi Operasional (Evaluasi Teknis, Non-Teknis, RCA & Rekomendasi Sesuai Halaman)"
+              title={t('pdfResumeTooltip', 'Download PDF Resume Performansi Operasional')}
               id="btn-download-pdf-resume-global"
             >
               <FileDown className="w-3.5 h-3.5" />
               <span>
-                Download PDF Resume ({
+                {t('downloadPdfResume', 'Download PDF Resume')} ({
                   activeTab === 'business'
-                    ? 'Bisnis'
+                    ? t('pdfPageBisnis', 'Bisnis')
                     : activeTab === 'assurance'
-                    ? 'Assurance'
+                    ? t('pdfPageAssurance', 'Assurance')
                     : activeTab === 'provisioning'
-                    ? 'Provisioning'
+                    ? t('pdfPageProvisioning', 'Provisioning')
                     : activeTab === 'qe'
-                    ? 'QE Mutu'
+                    ? t('pdfPageQe', 'QE Mutu')
                     : activeTab === 'technician'
-                    ? 'Teknisi'
+                    ? t('pdfPageTeknisi', 'Teknisi')
                     : activeTab === 'ado'
-                    ? 'ADO Madiun'
-                    : 'Kelola Data'
+                    ? t('pdfPageAdo', 'ADO Madiun')
+                    : t('pdfPageKelolaData', 'Kelola Data')
                 })
               </span>
             </button>
@@ -1534,16 +1573,16 @@ export default function App() {
                   ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'
                   : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
               }`}
-              title={syncStatus === 'live' ? `Sinkronisasi Live Berhasil (${syncTime})` : syncStatus === 'error' ? `Gagal Sinkron: ${errorMessage}` : 'Segarkan Data'}
+              title={syncStatus === 'live' ? `${t('syncSuccess', 'Sinkronisasi Live Berhasil')} (${syncTime})` : syncStatus === 'error' ? `${t('syncError', 'Gagal Sinkron')}: ${errorMessage}` : t('refreshData', 'Segarkan Data')}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoadingLive ? 'animate-spin' : ''}`} />
-              <span>{isLoadingLive ? 'Memuat...' : 'Segarkan Data'}</span>
+              <span>{isLoadingLive ? t('loading', 'Memuat...') : t('refreshData', 'Segarkan Data')}</span>
             </button>
             <span className="px-3 py-1 bg-slate-100 rounded-md border border-slate-100/55 text-slate-700">
-              Uptime: <strong>99.99%</strong>
+              {t('uptime', 'Uptime')}: <strong>99.99%</strong>
             </span>
             <span className="px-3 py-1 bg-red-50 rounded-md text-red-500 border border-red-50">
-              Koneksi STO: <strong>OK (100%)</strong>
+              {t('stoConnection', 'Koneksi STO')}: <strong>OK (100%)</strong>
             </span>
           </div>
         </div>

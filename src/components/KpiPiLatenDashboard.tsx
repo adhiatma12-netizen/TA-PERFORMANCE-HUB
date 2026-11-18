@@ -62,6 +62,8 @@ import AIEvaluationModal, { AIEvaluationButton } from './AIEvaluationModal';
 type PiLatenSubMenu = 'matrix' | 'evaluasi_sa' | 'evaluasi_sektor' | 'trend_bulanan';
 
 function getPreviousMonth(month: PiLatenMonth): PiLatenMonth | null {
+  if (month === 'NOVEMBER') return 'OKTOBER';
+  if (month === 'OKTOBER') return 'SEPTEMBER';
   if (month === 'SEPTEMBER') return 'AGUSTUS';
   if (month === 'AGUSTUS') return 'JULI';
   return null;
@@ -73,8 +75,8 @@ function formatNum(n: number, decimals: number = 2): string {
 
 export default function KpiPiLatenDashboard() {
   // 1. Month Filter State
-  const [selectedMonth, setSelectedMonth] = useState<PiLatenMonth>('SEPTEMBER');
-  const [dataset, setDataset] = useState<PiLatenMonthDataset>(() => PI_LATEN_DATASETS.SEPTEMBER);
+  const [selectedMonth, setSelectedMonth] = useState<PiLatenMonth>('NOVEMBER');
+  const [dataset, setDataset] = useState<PiLatenMonthDataset>(() => PI_LATEN_DATASETS.NOVEMBER);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [syncTimestamp, setSyncTimestamp] = useState<string>('09:00:00');
 
@@ -281,6 +283,19 @@ export default function KpiPiLatenDashboard() {
     });
   }, [dataset, prevDataset]);
 
+  const filteredSektorEvaluations = useMemo(() => {
+    return sektorEvaluations.filter((s) => {
+      if (sektorSaFilter !== 'ALL' && s.serviceArea !== sektorSaFilter) return false;
+      if (sektorStatusFilter === 'UNDER_ONLY' && s.underIssues.length === 0) return false;
+      if (sektorStatusFilter === 'PLATINUM_ONLY' && s.underIssues.length > 0) return false;
+      return true;
+    });
+  }, [sektorEvaluations, sektorSaFilter, sektorStatusFilter]);
+
+  const sortedFilteredSektorEvaluations = useMemo(() => {
+    return [...filteredSektorEvaluations].sort((a, b) => b.avgAch - a.avgAch);
+  }, [filteredSektorEvaluations]);
+
   // Evaluation per Service Area (7 SA) with previous month comparison
   const saEvaluations = useMemo(() => {
     return dataset.saRows.map((saRow) => {
@@ -338,9 +353,16 @@ export default function KpiPiLatenDashboard() {
     });
   }, [dataset, prevDataset]);
 
-  // 3-Month Historical Trend Data (Juli -> Agustus -> September)
+  // 5-Month Historical Trend Data (Juli -> Agustus -> September -> Oktober -> November)
   const threeMonthTrendChartData = useMemo(() => {
-    const monthsOrder: PiLatenMonth[] = ['JULI', 'AGUSTUS', 'SEPTEMBER'];
+    const monthsOrder: PiLatenMonth[] = ['JULI', 'AGUSTUS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER'];
+    const monthLabelMap: Record<PiLatenMonth, string> = {
+      JULI: 'Juli (B80:N117)',
+      AGUSTUS: 'Agustus (B41:N78)',
+      SEPTEMBER: 'September (B2:N39)',
+      OKTOBER: 'Oktober (B120:N157)',
+      NOVEMBER: 'November (B159:N196)',
+    };
     return monthsOrder.map((m) => {
       const ds = PI_LATEN_DATASETS[m];
       const targetRow =
@@ -350,7 +372,7 @@ export default function KpiPiLatenDashboard() {
 
       return {
         month: m,
-        monthShort: m === 'JULI' ? 'Juli (B80:N117)' : m === 'AGUSTUS' ? 'Agustus (B41:N78)' : 'September (B2:N39)',
+        monthShort: monthLabelMap[m],
         avgAch: targetRow.avgAch,
         avgReal: targetRow.avgReal,
         ttr36Real: targetRow.ttrComply36h.real,
@@ -375,53 +397,73 @@ export default function KpiPiLatenDashboard() {
     const jul = PI_LATEN_DATASETS.JULI;
     const agu = PI_LATEN_DATASETS.AGUSTUS;
     const sep = PI_LATEN_DATASETS.SEPTEMBER;
+    const okt = PI_LATEN_DATASETS.OKTOBER;
+    const nov = PI_LATEN_DATASETS.NOVEMBER;
 
     if (trendLevel === 'SA') {
-      const saList = [...sep.saRows, sep.districRow];
-      return saList.map((sepRow) => {
+      const saList = [...nov.saRows, nov.districRow];
+      return saList.map((novRow) => {
+        const oktRow =
+          novRow.rowType === 'distric'
+            ? okt.districRow
+            : okt.saRows.find((r) => r.saCode === novRow.saCode) || novRow;
+        const sepRow =
+          novRow.rowType === 'distric'
+            ? sep.districRow
+            : sep.saRows.find((r) => r.saCode === novRow.saCode) || novRow;
         const aguRow =
-          sepRow.rowType === 'distric'
+          novRow.rowType === 'distric'
             ? agu.districRow
-            : agu.saRows.find((r) => r.saCode === sepRow.saCode) || sepRow;
+            : agu.saRows.find((r) => r.saCode === novRow.saCode) || novRow;
         const julRow =
-          sepRow.rowType === 'distric'
+          novRow.rowType === 'distric'
             ? jul.districRow
-            : jul.saRows.find((r) => r.saCode === sepRow.saCode) || sepRow;
+            : jul.saRows.find((r) => r.saCode === novRow.saCode) || novRow;
 
         return {
-          key: sepRow.saCode,
-          label: sepRow.rowType === 'distric' ? 'TOTAL DISTRIC (BRANCH)' : `SA ${sepRow.saCode}`,
-          subLabel: sepRow.rowType === 'distric' ? '38 STO · 7 SA' : 'Service Area Subtotal',
-          isDistric: sepRow.rowType === 'distric',
+          key: novRow.saCode,
+          label: novRow.rowType === 'distric' ? 'TOTAL DISTRIC (BRANCH)' : `SA ${novRow.saCode}`,
+          subLabel: novRow.rowType === 'distric' ? '38 STO · 7 SA' : 'Service Area Subtotal',
+          isDistric: novRow.rowType === 'distric',
           jul: julRow,
           agu: aguRow,
           sep: sepRow,
+          okt: oktRow,
+          nov: novRow,
           deltaAguVsJul: Number((aguRow.avgAch - julRow.avgAch).toFixed(2)),
           deltaSepVsAgu: Number((sepRow.avgAch - aguRow.avgAch).toFixed(2)),
-          deltaTtiMom: Number((sepRow.ttiCompliance.real - aguRow.ttiCompliance.real).toFixed(2)),
-          deltaFfgMom: Number((sepRow.ttrFfgCompliance.real - aguRow.ttrFfgCompliance.real).toFixed(2)),
-          deltaPsReMom: Number((sepRow.psReRatio.real - aguRow.psReRatio.real).toFixed(2)),
+          deltaOktVsSep: Number((oktRow.avgAch - sepRow.avgAch).toFixed(2)),
+          deltaNovVsOkt: Number((novRow.avgAch - oktRow.avgAch).toFixed(2)),
+          deltaTtiMom: Number((novRow.ttiCompliance.real - oktRow.ttiCompliance.real).toFixed(2)),
+          deltaFfgMom: Number((novRow.ttrFfgCompliance.real - oktRow.ttrFfgCompliance.real).toFixed(2)),
+          deltaPsReMom: Number((novRow.psReRatio.real - oktRow.psReRatio.real).toFixed(2)),
         };
       });
     }
 
     // STO level
-    return sep.stoRows.map((sepRow, idx) => {
-      const aguRow = agu.stoRows[idx] || sepRow;
-      const julRow = jul.stoRows[idx] || sepRow;
+    return nov.stoRows.map((novRow, idx) => {
+      const oktRow = okt.stoRows[idx] || novRow;
+      const sepRow = sep.stoRows[idx] || novRow;
+      const aguRow = agu.stoRows[idx] || novRow;
+      const julRow = jul.stoRows[idx] || novRow;
       return {
-        key: `${sepRow.sektor}-${sepRow.saCode}`,
-        label: `STO ${sepRow.saCode}`,
-        subLabel: `Sektor ${sepRow.sektor} · SA ${sepRow.serviceArea}`,
+        key: `${novRow.sektor}-${novRow.saCode}`,
+        label: `STO ${novRow.saCode}`,
+        subLabel: `Sektor ${novRow.sektor} · SA ${novRow.serviceArea}`,
         isDistric: false,
         jul: julRow,
         agu: aguRow,
         sep: sepRow,
+        okt: oktRow,
+        nov: novRow,
         deltaAguVsJul: Number((aguRow.avgAch - julRow.avgAch).toFixed(2)),
         deltaSepVsAgu: Number((sepRow.avgAch - aguRow.avgAch).toFixed(2)),
-        deltaTtiMom: Number((sepRow.ttiCompliance.real - aguRow.ttiCompliance.real).toFixed(2)),
-        deltaFfgMom: Number((sepRow.ttrFfgCompliance.real - aguRow.ttrFfgCompliance.real).toFixed(2)),
-        deltaPsReMom: Number((sepRow.psReRatio.real - aguRow.psReRatio.real).toFixed(2)),
+        deltaOktVsSep: Number((oktRow.avgAch - sepRow.avgAch).toFixed(2)),
+        deltaNovVsOkt: Number((novRow.avgAch - oktRow.avgAch).toFixed(2)),
+        deltaTtiMom: Number((novRow.ttiCompliance.real - oktRow.ttiCompliance.real).toFixed(2)),
+        deltaFfgMom: Number((novRow.ttrFfgCompliance.real - oktRow.ttrFfgCompliance.real).toFixed(2)),
+        deltaPsReMom: Number((novRow.psReRatio.real - oktRow.psReRatio.real).toFixed(2)),
       };
     });
   }, [trendLevel]);
@@ -480,7 +522,7 @@ export default function KpiPiLatenDashboard() {
     document.body.removeChild(link);
   };
 
-  // Helper to render Real & Ach cells with exact spreadsheet conditional coloring
+  // Helper to render Real & Ach cells with soft professional conditional coloring
   const renderMetricCells = (pair: PiLatenMetricPair, isSaOrDistric: boolean, keyPrefix: string) => {
     const isUnder = pair.ach < 100;
     return (
@@ -488,7 +530,7 @@ export default function KpiPiLatenDashboard() {
         <td
           className={`px-2 py-1.5 text-right font-mono tabular-nums text-[11px] border-r border-slate-200 whitespace-nowrap ${
             isUnder
-              ? 'bg-rose-600 text-white font-bold'
+              ? 'bg-rose-50/95 text-rose-800 font-semibold'
               : isSaOrDistric
               ? 'font-bold text-slate-900'
               : 'text-slate-700'
@@ -499,10 +541,10 @@ export default function KpiPiLatenDashboard() {
         <td
           className={`px-2 py-1.5 text-right font-mono tabular-nums text-[11px] border-r border-slate-200 whitespace-nowrap ${
             isUnder
-              ? 'bg-rose-600 text-white font-bold'
+              ? 'bg-rose-50/95 text-rose-800 font-semibold'
               : isSaOrDistric
-              ? 'font-bold text-emerald-800 bg-emerald-50/70'
-              : 'text-emerald-700 bg-emerald-50/30'
+              ? 'font-bold text-slate-900 bg-slate-200/40'
+              : 'text-slate-600 bg-slate-50/60'
           }`}
         >
           {pair.achDisplay}
@@ -543,38 +585,28 @@ export default function KpiPiLatenDashboard() {
 
           {/* Interactive Month Filter + Actions */}
           <div className="flex flex-wrap items-center gap-2.5">
-            {/* Segmented Month Selector */}
-            <div
-              className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200"
-              role="group"
-              aria-label="Filter Bulan PI Laten"
-            >
-              {PI_LATEN_MONTH_OPTIONS.map((opt) => {
-                const active = selectedMonth === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => setSelectedMonth(opt.value)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-                      active
-                        ? 'bg-red-600 text-white shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
-                    }`}
-                    id={`pi-laten-month-btn-${opt.value.toLowerCase()}`}
-                  >
-                    <Calendar className="w-3.5 h-3.5" />
-                    <span>{opt.value}</span>
-                    <span
-                      className={`font-mono text-[10px] ${
-                        active ? 'text-red-100' : 'text-slate-400'
-                      }`}
-                    >
-                      ({opt.range})
-                    </span>
-                  </button>
-                );
-              })}
+            {/* Month Filter Dropdown */}
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-100 hover:bg-slate-200/70 border border-slate-200 rounded-xl transition-colors focus-within:ring-2 focus-within:ring-red-500/20 focus-within:border-red-400">
+              <Calendar className="w-3.5 h-3.5 text-red-600 shrink-0" />
+              <label
+                htmlFor="pi-laten-month-select"
+                className="text-xs font-semibold text-slate-500 whitespace-nowrap"
+              >
+                Bulan:
+              </label>
+              <select
+                id="pi-laten-month-select"
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value as PiLatenMonth)}
+                aria-label="Filter Bulan PI Laten"
+                className="bg-transparent text-xs font-bold text-slate-900 pr-1 py-0.5 focus:outline-none cursor-pointer"
+              >
+                {PI_LATEN_MONTH_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.value} ({opt.range})
+                  </option>
+                ))}
+              </select>
             </div>
 
             <button
@@ -807,7 +839,7 @@ export default function KpiPiLatenDashboard() {
             id="pi-laten-submenu-trend"
           >
             <TrendingUp className="w-4 h-4" />
-            <span>4. Trend Terhadap Bulan Sebelumnya (Jul – Agu – Sep)</span>
+            <span>4. Trend Terhadap Bulan Sebelumnya (Jul – Nov)</span>
           </button>
         </div>
 
@@ -905,22 +937,22 @@ export default function KpiPiLatenDashboard() {
             </div>
           </div>
 
-          {/* Exact Digital Table Replica matching B2:N39 / B41:N78 / B80:N117 */}
+          {/* Soft Professional Gray & Charcoal Matrix Table */}
           <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
-            <div className="px-5 py-3.5 bg-slate-900 text-white flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div className="px-5 py-3.5 bg-slate-700 text-slate-50 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-2.5">
-                  <FileSpreadsheet className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <h3 className="text-sm font-bold tracking-wide">
+                  <FileSpreadsheet className="w-4 h-4 text-slate-200 shrink-0" />
+                  <h3 className="text-sm font-bold tracking-wide text-white">
                     TABEL PERFORMANSI KPI PI LATEN — BULAN {dataset.month} (RANGE {dataset.range})
                   </h3>
                 </div>
 
                 {/* Filter Dropdown SA di dalam Header Tabel */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex items-center gap-1.5 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1">
-                    <Filter className="w-3.5 h-3.5 text-red-400 shrink-0" />
-                    <span className="text-[11px] font-semibold text-slate-300">Filter SA:</span>
+                  <div className="flex items-center gap-1.5 bg-slate-600/80 border border-slate-500/80 rounded-lg px-2.5 py-1">
+                    <Filter className="w-3.5 h-3.5 text-slate-200 shrink-0" />
+                    <span className="text-[11px] font-semibold text-slate-200">Filter SA:</span>
                     <select
                       value={selectedSaFilter}
                       onChange={(e) => {
@@ -928,7 +960,7 @@ export default function KpiPiLatenDashboard() {
                         setSelectedSektorFilter('ALL');
                         setSelectedStoCodeFilter('ALL');
                       }}
-                      className="bg-slate-900 text-white text-xs font-bold rounded px-2 py-0.5 border border-slate-600 focus:outline-none focus:border-red-400 cursor-pointer"
+                      className="bg-slate-700 text-white text-xs font-bold rounded px-2 py-0.5 border border-slate-500 focus:outline-none focus:border-slate-300 cursor-pointer"
                       id="table-inner-sa-dropdown"
                     >
                       <option value="ALL">Semua SA (7 Service Area)</option>
@@ -942,15 +974,15 @@ export default function KpiPiLatenDashboard() {
 
                   {rowTypeFilter === 'STO_ONLY' && (
                     <>
-                      <div className="flex items-center gap-1.5 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1">
-                        <span className="text-[11px] font-semibold text-slate-300">Sektor:</span>
+                      <div className="flex items-center gap-1.5 bg-slate-600/80 border border-slate-500/80 rounded-lg px-2.5 py-1">
+                        <span className="text-[11px] font-semibold text-slate-200">Sektor:</span>
                         <select
                           value={selectedSektorFilter}
                           onChange={(e) => {
                             setSelectedSektorFilter(e.target.value);
                             setSelectedStoCodeFilter('ALL');
                           }}
-                          className="bg-slate-900 text-white text-xs font-bold rounded px-2 py-0.5 border border-slate-600 focus:outline-none focus:border-red-400 cursor-pointer"
+                          className="bg-slate-700 text-white text-xs font-bold rounded px-2 py-0.5 border border-slate-500 focus:outline-none focus:border-slate-300 cursor-pointer"
                           id="table-inner-sektor-dropdown"
                         >
                           <option value="ALL">Semua Sektor ({availableSektorNames.length})</option>
@@ -962,12 +994,12 @@ export default function KpiPiLatenDashboard() {
                         </select>
                       </div>
 
-                      <div className="flex items-center gap-1.5 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1">
-                        <span className="text-[11px] font-semibold text-slate-300">Kode SA/STO:</span>
+                      <div className="flex items-center gap-1.5 bg-slate-600/80 border border-slate-500/80 rounded-lg px-2.5 py-1">
+                        <span className="text-[11px] font-semibold text-slate-200">Kode SA/STO:</span>
                         <select
                           value={selectedStoCodeFilter}
                           onChange={(e) => setSelectedStoCodeFilter(e.target.value)}
-                          className="bg-slate-900 text-white text-xs font-bold rounded px-2 py-0.5 border border-slate-600 focus:outline-none focus:border-red-400 cursor-pointer"
+                          className="bg-slate-700 text-white text-xs font-bold rounded px-2 py-0.5 border border-slate-500 focus:outline-none focus:border-slate-300 cursor-pointer"
                           id="table-inner-sto-dropdown"
                         >
                           <option value="ALL">Semua STO ({availableStoCodes.length})</option>
@@ -983,14 +1015,14 @@ export default function KpiPiLatenDashboard() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-4 text-xs text-slate-300 font-mono">
+              <div className="flex items-center gap-4 text-xs text-slate-200 font-mono">
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-rose-600 inline-block" />
-                  <span>Merah: Achv &lt; 100% (Di Bawah Target)</span>
+                  <span className="w-2.5 h-2.5 rounded-xs bg-rose-100 border border-rose-300 inline-block" />
+                  <span>Achv &lt; 100% (Di Bawah Target)</span>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-sky-200 inline-block" />
-                  <span>Biru Muda: Baris Subtotal SA</span>
+                  <span className="w-2.5 h-2.5 rounded-xs bg-slate-200 border border-slate-400 inline-block" />
+                  <span>Subtotal SA &amp; Branch</span>
                 </span>
               </div>
             </div>
@@ -999,10 +1031,10 @@ export default function KpiPiLatenDashboard() {
               <table className="w-full border-collapse text-left">
                 <thead className="sticky top-0 z-20 shadow-xs">
                   {/* ROW 1: STREAM GROUP HEADER (EBIS, MBB, FBB) */}
-                  <tr className="bg-slate-900 text-white text-[11px] font-bold uppercase tracking-wider text-center">
+                  <tr className="bg-slate-700 text-slate-50 text-[11px] font-bold uppercase tracking-wider text-center">
                     <th
                       rowSpan={4}
-                      className="sticky left-0 z-30 bg-slate-900 px-3 py-2 border-r border-b border-slate-700 min-w-[125px] text-left"
+                      className="sticky left-0 z-30 bg-slate-700 px-3 py-2 border-r border-b border-slate-600/80 min-w-[125px] text-left"
                     >
                       <div className="flex flex-col gap-1">
                         <span>SEKTOR</span>
@@ -1013,7 +1045,7 @@ export default function KpiPiLatenDashboard() {
                               setSelectedSektorFilter(e.target.value);
                               setSelectedStoCodeFilter('ALL');
                             }}
-                            className="w-full bg-slate-800 text-white text-[10px] font-semibold rounded px-1.5 py-1 border border-slate-600 focus:outline-none focus:border-red-400 cursor-pointer normal-case"
+                            className="w-full bg-slate-600 text-white text-[10px] font-semibold rounded px-1.5 py-1 border border-slate-500 focus:outline-none focus:border-slate-300 cursor-pointer normal-case"
                           >
                             <option value="ALL">Semua Sektor</option>
                             {availableSektorNames.map((sek) => (
@@ -1027,7 +1059,7 @@ export default function KpiPiLatenDashboard() {
                     </th>
                     <th
                       rowSpan={4}
-                      className="sticky left-[125px] z-30 bg-slate-900 px-2.5 py-2 border-r border-b border-slate-700 min-w-[115px] text-center"
+                      className="sticky left-[125px] z-30 bg-slate-700 px-2.5 py-2 border-r border-b border-slate-600/80 min-w-[115px] text-center"
                     >
                       <div className="flex flex-col gap-1">
                         <span>SA</span>
@@ -1038,7 +1070,7 @@ export default function KpiPiLatenDashboard() {
                             setSelectedSektorFilter('ALL');
                             setSelectedStoCodeFilter('ALL');
                           }}
-                          className="w-full bg-slate-800 text-white text-[10px] font-semibold rounded px-1.5 py-1 border border-slate-600 focus:outline-none focus:border-red-400 cursor-pointer normal-case"
+                          className="w-full bg-slate-600 text-white text-[10px] font-semibold rounded px-1.5 py-1 border border-slate-500 focus:outline-none focus:border-slate-300 cursor-pointer normal-case"
                           title="Filter berdasarkan Service Area (SA)"
                         >
                           <option value="ALL">Semua SA (7)</option>
@@ -1052,43 +1084,43 @@ export default function KpiPiLatenDashboard() {
                     </th>
                     <th
                       colSpan={10}
-                      className="bg-blue-950 text-blue-100 px-3 py-1.5 border-r border-b border-slate-700"
+                      className="bg-slate-700 text-slate-100 px-3 py-1.5 border-r border-b border-slate-600/80"
                     >
                       EBIS (5 Indikator)
                     </th>
                     <th
                       colSpan={6}
-                      className="bg-indigo-950 text-indigo-100 px-3 py-1.5 border-r border-b border-slate-700"
+                      className="bg-slate-600 text-slate-100 px-3 py-1.5 border-r border-b border-slate-500/80"
                     >
                       MBB (3 Indikator)
                     </th>
                     <th
                       colSpan={8}
-                      className="bg-emerald-950 text-emerald-100 px-3 py-1.5 border-r border-b border-slate-700"
+                      className="bg-slate-700 text-slate-100 px-3 py-1.5 border-r border-b border-slate-600/80"
                     >
                       FBB (4 Indikator)
                     </th>
                     <th
                       rowSpan={4}
-                      className="bg-slate-900 text-amber-300 px-3 py-2 border-r border-b border-slate-700 min-w-[64px]"
+                      className="bg-slate-700 text-slate-100 px-3 py-2 border-r border-b border-slate-600/80 min-w-[64px]"
                     >
                       STAR
                     </th>
                     <th
                       rowSpan={4}
-                      className="bg-slate-900 text-white px-3 py-2 border-b border-slate-700 min-w-[100px]"
+                      className="bg-slate-700 text-slate-50 px-3 py-2 border-b border-slate-600/80 min-w-[100px]"
                     >
                       KELAS PI
                     </th>
                   </tr>
 
                   {/* ROW 2: 12 INDICATOR NAMES */}
-                  <tr className="bg-slate-800 text-white text-[10px] font-bold text-center">
+                  <tr className="bg-slate-600 text-slate-50 text-[10px] font-semibold text-center">
                     {PI_LATEN_INDICATORS.map((ind) => (
                       <th
                         key={ind.code}
                         colSpan={2}
-                        className="px-2 py-1.5 border-r border-b border-slate-700 min-w-[128px] leading-tight"
+                        className="px-2 py-1.5 border-r border-b border-slate-500/80 min-w-[128px] leading-tight"
                       >
                         {ind.name}
                       </th>
@@ -1096,12 +1128,12 @@ export default function KpiPiLatenDashboard() {
                   </tr>
 
                   {/* ROW 3: TARGET VALUES */}
-                  <tr className="bg-amber-400 text-slate-950 text-[11px] font-bold font-mono text-center">
+                  <tr className="bg-slate-200 text-slate-800 text-[11px] font-bold font-mono text-center">
                     {PI_LATEN_INDICATORS.map((ind) => (
                       <th
                         key={`target-${ind.code}`}
                         colSpan={2}
-                        className="px-2 py-1 border-r border-b border-amber-500/80"
+                        className="px-2 py-1 border-r border-b border-slate-300"
                       >
                         Target: {ind.targetDisplay}
                       </th>
@@ -1109,13 +1141,13 @@ export default function KpiPiLatenDashboard() {
                   </tr>
 
                   {/* ROW 4: REAL / ACH SUB-COLUMNS */}
-                  <tr className="bg-slate-100 text-slate-700 text-[10px] font-bold text-center">
+                  <tr className="bg-slate-100 text-slate-600 text-[10px] font-bold text-center">
                     {PI_LATEN_INDICATORS.map((ind) => (
                       <React.Fragment key={`sub-${ind.code}`}>
-                        <th className="px-2 py-1 border-r border-b border-slate-300 min-w-[62px]">
+                        <th className="px-2 py-1 border-r border-b border-slate-200 min-w-[62px]">
                           REAL
                         </th>
-                        <th className="px-2 py-1 border-r border-b border-slate-300 min-w-[68px]">
+                        <th className="px-2 py-1 border-r border-b border-slate-200 min-w-[68px]">
                           ACH
                         </th>
                       </React.Fragment>
@@ -1130,15 +1162,15 @@ export default function KpiPiLatenDashboard() {
                     const isSaOrDistric = isSa || isDistric;
 
                     const rowBgClass = isDistric
-                      ? 'bg-amber-100/90 font-bold text-slate-950'
+                      ? 'bg-slate-200 font-bold text-slate-900'
                       : isSa
-                      ? 'bg-sky-100/85 font-bold text-slate-900'
+                      ? 'bg-slate-100 font-bold text-slate-800'
                       : 'bg-white hover:bg-slate-50/90';
 
                     const stickyBgClass = isDistric
-                      ? 'bg-amber-100 text-slate-950 font-bold'
+                      ? 'bg-slate-200 text-slate-900 font-bold'
                       : isSa
-                      ? 'bg-sky-100 text-slate-900 font-bold'
+                      ? 'bg-slate-100 text-slate-800 font-bold'
                       : 'bg-white text-slate-800';
 
                     return (
@@ -1152,7 +1184,7 @@ export default function KpiPiLatenDashboard() {
 
                         {/* Col 2: SA / STO CODE */}
                         <td
-                          className={`sticky left-[125px] z-10 px-3 py-1.5 text-[11px] text-center font-mono border-r border-slate-300 whitespace-nowrap ${stickyBgClass}`}
+                          className={`sticky left-[125px] z-10 px-3 py-1.5 text-[11px] text-center font-mono border-r border-slate-200 whitespace-nowrap ${stickyBgClass}`}
                         >
                           {row.saCode}
                         </td>
@@ -1172,7 +1204,7 @@ export default function KpiPiLatenDashboard() {
                         {renderMetricCells(row.psReRatio, isSaOrDistric, `${row.id}-12`)}
 
                         {/* Col 27: STAR */}
-                        <td className="px-2.5 py-1.5 text-center font-mono tabular-nums text-xs font-bold border-r border-slate-200">
+                        <td className="px-2.5 py-1.5 text-center font-mono tabular-nums text-xs font-bold border-r border-slate-200 text-slate-800">
                           {row.star}
                         </td>
 
@@ -1180,8 +1212,8 @@ export default function KpiPiLatenDashboard() {
                         <td
                           className={`px-3 py-1.5 text-center font-mono text-[11px] font-bold whitespace-nowrap ${
                             row.kelasPi === 'PLATINUM'
-                              ? 'bg-slate-200/90 text-slate-900'
-                              : 'bg-amber-300/90 text-slate-950'
+                              ? 'bg-slate-700 text-white'
+                              : 'bg-slate-200 text-slate-800'
                           }`}
                         >
                           {row.kelasPi}
@@ -1542,57 +1574,66 @@ export default function KpiPiLatenDashboard() {
             </div>
 
             <div className="text-xs text-slate-500 font-mono">
-              Total: 16 Sektor · 38 STO · Bulan {dataset.month}
+              Menampilkan {filteredSektorEvaluations.length} dari {sektorEvaluations.length} Sektor · 38 STO · Bulan {dataset.month}
             </div>
           </div>
 
           {/* Sektor Ranking Chart */}
           <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-2xs">
             <h3 className="text-base font-bold text-slate-900 mb-1">
-              Peringkat Rata-rata Pencapaian (Achievement %) 16 Sektor — Bulan {dataset.month}
+              Peringkat Rata-rata Pencapaian (Achievement %){' '}
+              {sektorSaFilter === 'ALL' && sektorStatusFilter === 'ALL'
+                ? '16'
+                : sortedFilteredSektorEvaluations.length}{' '}
+              Sektor — Bulan {dataset.month}
+              {sektorSaFilter !== 'ALL' ? ` (SA ${sektorSaFilter})` : ''}
             </h3>
             <p className="text-xs text-slate-500 mb-5">
-              Agregasi capaian 12 indikator PI Laten pada masing-masing Sektor beserta perbandingan terhadap bulan sebelumnya.
+              Agregasi capaian 12 indikator PI Laten pada masing-masing Sektor sesuai filter yang dipilih beserta perbandingan terhadap bulan sebelumnya.
             </p>
 
             <div className="h-[320px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={[...sektorEvaluations].sort((a, b) => b.avgAch - a.avgAch)}
-                  margin={{ top: 10, right: 20, left: 0, bottom: 45 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis
-                    dataKey="sektor"
-                    angle={-30}
-                    textAnchor="end"
-                    interval={0}
-                    height={60}
-                    tick={{ fontSize: 10, fontWeight: 600, fill: '#334155' }}
-                  />
-                  <YAxis domain={[95, 125]} tick={{ fontSize: 11, fill: '#64748b' }} unit="%" />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#0f172a',
-                      border: 'none',
-                      borderRadius: '12px',
-                      color: '#f8fafc',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <ReferenceLine y={100} stroke="#dc2626" strokeDasharray="4 4" />
-                  <Bar dataKey="avgAch" name="Rata-rata Achievement Sektor (%)" radius={[6, 6, 0, 0]}>
-                    {[...sektorEvaluations]
-                      .sort((a, b) => b.avgAch - a.avgAch)
-                      .map((entry, idx) => (
+              {sortedFilteredSektorEvaluations.length === 0 ? (
+                <div className="h-full flex items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 text-xs text-slate-500">
+                  Tidak ada sektor yang sesuai dengan filter yang dipilih pada bulan {dataset.month}.
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={sortedFilteredSektorEvaluations}
+                    margin={{ top: 10, right: 20, left: 0, bottom: 45 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                    <XAxis
+                      dataKey="sektor"
+                      angle={-30}
+                      textAnchor="end"
+                      interval={0}
+                      height={60}
+                      tick={{ fontSize: 10, fontWeight: 600, fill: '#334155' }}
+                    />
+                    <YAxis domain={[95, 125]} tick={{ fontSize: 11, fill: '#64748b' }} unit="%" />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#0f172a',
+                        border: 'none',
+                        borderRadius: '12px',
+                        color: '#f8fafc',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <ReferenceLine y={100} stroke="#dc2626" strokeDasharray="4 4" />
+                    <Bar dataKey="avgAch" name="Rata-rata Achievement Sektor (%)" radius={[6, 6, 0, 0]} maxBarSize={64}>
+                      {sortedFilteredSektorEvaluations.map((entry, idx) => (
                         <Cell
-                          key={`cell-${idx}`}
+                          key={`cell-${entry.serviceArea}-${entry.sektor}-${idx}`}
                           fill={entry.goldCount === 0 ? '#059669' : '#d97706'}
                         />
                       ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </div>
 
@@ -1601,7 +1642,7 @@ export default function KpiPiLatenDashboard() {
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
-                  Tabel Evaluasi 16 Sektor & Daftar Temuan STO Di Bawah Target ({dataset.month})
+                  Tabel Evaluasi {filteredSektorEvaluations.length} Sektor & Daftar Temuan STO Di Bawah Target ({dataset.month})
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Rincian rata-rata realisasi FBB per Sektor, status Star STO, perubahan MoM, dan detail indikator yang tidak mencapai target.
@@ -1612,7 +1653,7 @@ export default function KpiPiLatenDashboard() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-100 text-slate-700 text-[11px] font-bold border-b border-slate-200">
+                  <tr className="bg-slate-700 text-slate-50 text-[11px] font-bold border-b border-slate-600">
                     <th className="py-3 px-4">No</th>
                     <th className="py-3 px-4">Service Area</th>
                     <th className="py-3 px-4">Sektor</th>
@@ -1628,14 +1669,14 @@ export default function KpiPiLatenDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 text-xs">
-                  {sektorEvaluations
-                    .filter((s) => {
-                      if (sektorSaFilter !== 'ALL' && s.serviceArea !== sektorSaFilter) return false;
-                      if (sektorStatusFilter === 'UNDER_ONLY' && s.underIssues.length === 0) return false;
-                      if (sektorStatusFilter === 'PLATINUM_ONLY' && s.underIssues.length > 0) return false;
-                      return true;
-                    })
-                    .map((sek, idx) => (
+                  {filteredSektorEvaluations.length === 0 ? (
+                    <tr>
+                      <td colSpan={12} className="py-8 px-4 text-center text-slate-500">
+                        Tidak ada sektor yang sesuai dengan filter yang dipilih pada bulan {dataset.month}.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredSektorEvaluations.map((sek, idx) => (
                       <tr key={`${sek.serviceArea}-${sek.sektor}`} className="hover:bg-slate-50/80">
                         <td className="py-3 px-4 font-mono text-slate-500">{idx + 1}</td>
                         <td className="py-3 px-4 font-semibold text-slate-700">{sek.serviceArea}</td>
@@ -1703,7 +1744,8 @@ export default function KpiPiLatenDashboard() {
                           )}
                         </td>
                       </tr>
-                    ))}
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -1719,7 +1761,7 @@ export default function KpiPiLatenDashboard() {
           {/* Trend Filter Bar */}
           <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="text-xs font-bold text-slate-700">Fokus Grafik Trend 3 Bulan:</span>
+              <span className="text-xs font-bold text-slate-700">Fokus Grafik Trend 5 Bulan:</span>
               <select
                 value={trendSelectedSa}
                 onChange={(e) => setTrendSelectedSa(e.target.value)}
@@ -1765,10 +1807,10 @@ export default function KpiPiLatenDashboard() {
             {/* Left 2 Cols: Line/Composed Chart Jul -> Agu -> Sep */}
             <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-6 shadow-2xs">
               <h3 className="text-base font-bold text-slate-900">
-                Grafik Pergerakan Performansi Juli → Agustus → September ({trendSelectedSa})
+                Grafik Pergerakan Performansi Juli → Agustus → September → Oktober → November ({trendSelectedSa})
               </h3>
               <p className="text-xs text-slate-500 mt-0.5 mb-5">
-                Komparasi historis 3 bulan dari sheet PI LATEN: Juli (B80:N117), Agustus (B41:N78), dan September (B2:N39).
+                Komparasi historis 5 bulan dari sheet PI LATEN: Juli (B80:N117), Agustus (B41:N78), September (B2:N39), Oktober (B120:N157), dan November (B159:N196).
               </p>
 
               <div className="h-[310px] w-full">
@@ -1810,7 +1852,7 @@ export default function KpiPiLatenDashboard() {
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-2xs flex flex-col justify-between space-y-4">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
-                  Ringkasan Evolusi 3 Bulan ({trendSelectedSa})
+                  Ringkasan Evolusi 5 Bulan ({trendSelectedSa})
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Perubahan Star, Kelas PI, dan rata-rata pencapaian tiap bulan.
@@ -1863,11 +1905,7 @@ export default function KpiPiLatenDashboard() {
               <div className="p-3.5 bg-slate-900 text-white rounded-xl text-xs space-y-1">
                 <div className="font-bold text-amber-300">Highlight Trend Distric:</div>
                 <p className="text-slate-300 leading-relaxed">
-                  Pada bulan <strong>Juli</strong> Distric meraih <strong>11★ GOLD</strong> (TTR FFG
-                  64,71%), lalu meningkat signifikan pada <strong>Agustus</strong> &{' '}
-                  <strong>September</strong> menjadi <strong>12★ PLATINUM</strong> dengan TTI
-                  Compliance naik ke <strong>97,26%</strong> dan PS/RE Ratio naik ke{' '}
-                  <strong>90,91%</strong>.
+                  Pada <strong>Juli</strong> Distric meraih <strong>11★ GOLD</strong> (TTR FFG 64,71%), lalu meningkat dan konsisten meraih <strong>12★ PLATINUM</strong> sejak <strong>Agustus</strong> hingga <strong>November</strong> dengan pencapaian November: TTI <strong>98,38%</strong>, TTR FFG <strong>100,00%</strong>, dan PS/RE Ratio <strong>99,45%</strong>.
                 </p>
               </div>
             </div>
@@ -1877,7 +1915,7 @@ export default function KpiPiLatenDashboard() {
           <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
             <div className="px-5 py-4 border-b border-slate-200">
               <h3 className="text-sm font-bold text-slate-900">
-                Matriks Evaluasi Trend Bulanan (Juli B80:N117 → Agustus B41:N78 → September B2:N39)
+                Matriks Evaluasi Trend Bulanan (Juli B80:N117 → Agustus B41:N78 → September B2:N39 → Oktober B120:N157 → November B159:N196)
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 Perbandingan langsung Star, Kelas PI, Rata-rata Achievement, dan Delta MoM terhadap bulan sebelumnya.
@@ -1887,37 +1925,53 @@ export default function KpiPiLatenDashboard() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-900 text-white text-[11px] font-bold text-center">
-                    <th rowSpan={2} className="py-2.5 px-4 text-left border-r border-slate-700">
+                  <tr className="bg-slate-700 text-slate-50 text-[11px] font-bold text-center">
+                    <th rowSpan={2} className="py-2.5 px-4 text-left border-r border-slate-600/80">
                       Unit / SA / STO
                     </th>
-                    <th colSpan={3} className="py-2 px-3 bg-slate-800 border-r border-slate-700">
+                    <th colSpan={3} className="py-2 px-3 bg-slate-700 border-r border-slate-600/80">
                       JULI (B80:N117)
                     </th>
-                    <th colSpan={4} className="py-2 px-3 bg-indigo-950 border-r border-slate-700">
+                    <th colSpan={4} className="py-2 px-3 bg-slate-600 border-r border-slate-500/80">
                       AGUSTUS (B41:N78)
                     </th>
-                    <th colSpan={4} className="py-2 px-3 bg-emerald-950 border-r border-slate-700">
+                    <th colSpan={4} className="py-2 px-3 bg-slate-700 border-r border-slate-600/80">
                       SEPTEMBER (B2:N39)
                     </th>
-                    <th rowSpan={2} className="py-2.5 px-3">
-                      Delta MoM Indikator FBB (Sep vs Agu)
+                    <th colSpan={4} className="py-2 px-3 bg-slate-600 border-r border-slate-500/80">
+                      OKTOBER (B120:N157)
+                    </th>
+                    <th colSpan={4} className="py-2 px-3 bg-slate-700 border-r border-slate-600/80">
+                      NOVEMBER (B159:N196)
+                    </th>
+                    <th rowSpan={2} className="py-2.5 px-3 bg-slate-700">
+                      Delta MoM Indikator FBB (Nov vs Okt)
                     </th>
                   </tr>
-                  <tr className="bg-slate-100 text-slate-700 text-[10px] font-bold text-center border-b border-slate-300">
-                    <th className="py-1.5 px-2 border-r border-slate-200">Star</th>
-                    <th className="py-1.5 px-2 border-r border-slate-200">Kelas PI</th>
+                  <tr className="bg-slate-200 text-slate-700 text-[10px] font-bold text-center border-b border-slate-300">
+                    <th className="py-1.5 px-2 border-r border-slate-300">Star</th>
+                    <th className="py-1.5 px-2 border-r border-slate-300">Kelas PI</th>
                     <th className="py-1.5 px-2 border-r border-slate-300">Avg Ach</th>
 
-                    <th className="py-1.5 px-2 border-r border-slate-200">Star</th>
-                    <th className="py-1.5 px-2 border-r border-slate-200">Kelas PI</th>
-                    <th className="py-1.5 px-2 border-r border-slate-200">Avg Ach</th>
+                    <th className="py-1.5 px-2 border-r border-slate-300">Star</th>
+                    <th className="py-1.5 px-2 border-r border-slate-300">Kelas PI</th>
+                    <th className="py-1.5 px-2 border-r border-slate-300">Avg Ach</th>
                     <th className="py-1.5 px-2 border-r border-slate-300">Δ vs Jul</th>
 
-                    <th className="py-1.5 px-2 border-r border-slate-200">Star</th>
-                    <th className="py-1.5 px-2 border-r border-slate-200">Kelas PI</th>
-                    <th className="py-1.5 px-2 border-r border-slate-200">Avg Ach</th>
+                    <th className="py-1.5 px-2 border-r border-slate-300">Star</th>
+                    <th className="py-1.5 px-2 border-r border-slate-300">Kelas PI</th>
+                    <th className="py-1.5 px-2 border-r border-slate-300">Avg Ach</th>
                     <th className="py-1.5 px-2 border-r border-slate-300">Δ vs Agu</th>
+
+                    <th className="py-1.5 px-2 border-r border-slate-300">Star</th>
+                    <th className="py-1.5 px-2 border-r border-slate-300">Kelas PI</th>
+                    <th className="py-1.5 px-2 border-r border-slate-300">Avg Ach</th>
+                    <th className="py-1.5 px-2 border-r border-slate-300">Δ vs Sep</th>
+
+                    <th className="py-1.5 px-2 border-r border-slate-300">Star</th>
+                    <th className="py-1.5 px-2 border-r border-slate-300">Kelas PI</th>
+                    <th className="py-1.5 px-2 border-r border-slate-300">Avg Ach</th>
+                    <th className="py-1.5 px-2 border-r border-slate-300">Δ vs Okt</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 text-xs font-mono tabular-nums">
@@ -1926,7 +1980,7 @@ export default function KpiPiLatenDashboard() {
                       key={item.key}
                       className={
                         item.isDistric
-                          ? 'bg-amber-100/80 font-bold text-slate-950'
+                          ? 'bg-slate-200/90 font-bold text-slate-900'
                           : 'hover:bg-slate-50/90'
                       }
                     >
@@ -1982,7 +2036,7 @@ export default function KpiPiLatenDashboard() {
                       >
                         {item.sep.kelasPi}
                       </td>
-                      <td className="py-2 px-2 text-right font-bold border-r border-slate-100">
+                      <td className="py-2 px-2 text-right border-r border-slate-100">
                         {formatNum(item.sep.avgAch)}%
                       </td>
                       <td
@@ -1998,8 +2052,58 @@ export default function KpiPiLatenDashboard() {
                         {formatNum(item.deltaSepVsAgu)}%
                       </td>
 
+                      {/* OKTOBER */}
+                      <td className="py-2 px-2 text-center border-r border-slate-100">{item.okt.star}★</td>
+                      <td
+                        className={`py-2 px-2 text-center font-bold border-r border-slate-100 ${
+                          item.okt.kelasPi === 'PLATINUM' ? 'text-emerald-700' : 'text-amber-600'
+                        }`}
+                      >
+                        {item.okt.kelasPi}
+                      </td>
+                      <td className="py-2 px-2 text-right border-r border-slate-100">
+                        {formatNum(item.okt.avgAch)}%
+                      </td>
+                      <td
+                        className={`py-2 px-2 text-right font-semibold border-r border-slate-300 ${
+                          item.deltaOktVsSep > 0
+                            ? 'text-emerald-600'
+                            : item.deltaOktVsSep < 0
+                            ? 'text-rose-600'
+                            : 'text-slate-400'
+                        }`}
+                      >
+                        {item.deltaOktVsSep > 0 ? '+' : ''}
+                        {formatNum(item.deltaOktVsSep)}%
+                      </td>
+
+                      {/* NOVEMBER */}
+                      <td className="py-2 px-2 text-center border-r border-slate-100">{item.nov.star}★</td>
+                      <td
+                        className={`py-2 px-2 text-center font-bold border-r border-slate-100 ${
+                          item.nov.kelasPi === 'PLATINUM' ? 'text-emerald-700' : 'text-amber-600'
+                        }`}
+                      >
+                        {item.nov.kelasPi}
+                      </td>
+                      <td className="py-2 px-2 text-right font-bold border-r border-slate-100">
+                        {formatNum(item.nov.avgAch)}%
+                      </td>
+                      <td
+                        className={`py-2 px-2 text-right font-semibold border-r border-slate-300 ${
+                          item.deltaNovVsOkt > 0
+                            ? 'text-emerald-600'
+                            : item.deltaNovVsOkt < 0
+                            ? 'text-rose-600'
+                            : 'text-slate-400'
+                        }`}
+                      >
+                        {item.deltaNovVsOkt > 0 ? '+' : ''}
+                        {formatNum(item.deltaNovVsOkt)}%
+                      </td>
+
                       {/* FBB MoM Breakdown */}
-                      <td className="py-2 px-3 text-[11px]">
+                      <td className="py-2 px-3 text-[11px] whitespace-nowrap">
                         <span>
                           TTI:{' '}
                           <strong

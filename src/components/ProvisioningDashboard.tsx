@@ -494,11 +494,17 @@ const CustomMonthlySegmentTooltip = ({
         </span>
       </div>
 
-      <div className="py-2 border-b border-slate-800/80">
-        <div className="flex justify-between items-center mb-1">
-          <span className="text-slate-400 font-medium">Total {metric === 'WO' ? 'WO' : 'RE'}:</span>
+      <div className="py-2 border-b border-slate-800/80 space-y-1">
+        <div className="flex justify-between items-center">
+          <span className="text-slate-400 font-medium">Total {metric === 'WO' ? 'Volume WO (PSB)' : 'Realisasi (RE)'}:</span>
           <span className="font-mono font-black text-white text-sm">{(total ?? 0).toLocaleString('id-ID')}</span>
         </div>
+        {metric === 'RE' && (
+          <div className="flex justify-between items-center text-[11px]">
+            <span className="text-orange-400 font-medium">Tren Target WO:</span>
+            <span className="font-mono font-bold text-orange-200">{(data.totalWO ?? 0).toLocaleString('id-ID')} WO</span>
+          </div>
+        )}
         <div className="flex justify-between items-center text-[11px]">
           <span className="text-slate-400">Success Rate:</span>
           <span className="font-mono font-bold text-emerald-400">{data.completionRate}% ({(data.totalRE ?? 0).toLocaleString('id-ID')} RE)</span>
@@ -517,7 +523,7 @@ const CustomMonthlySegmentTooltip = ({
           return (
             <div key={seg} className="flex items-center justify-between text-[11px]">
               <div className="flex items-center space-x-2">
-                <span className="w-2.5 h-2.5 rounded-xs shrink-0 border border-black" style={{ backgroundColor: colorInfo.color }} />
+                <span className="w-2.5 h-2.5 rounded-xs shrink-0 border border-white/20 shadow-2xs" style={{ backgroundColor: colorInfo.color }} />
                 <span className="text-slate-200 font-medium">{seg}</span>
               </div>
               <div className="flex items-center space-x-1.5 font-mono">
@@ -556,6 +562,10 @@ export default function ProvisioningDashboard({
 
   // Monthly Stacked Bar Metric Toggle: 'WO' (default) or 'RE'
   const [monthlyChartMetric, setMonthlyChartMetric] = useState<'WO' | 'RE'>('WO');
+
+  // Trend line toggles for Monthly PSB Chart: WO Volume trend curve and linear regression
+  const [showWoTrend, setShowWoTrend] = useState<boolean>(true);
+  const [showLinearTrend, setShowLinearTrend] = useState<boolean>(false);
 
   // Available segments dynamically discovered in dataset
   const allAvailableSegments = useMemo(() => {
@@ -863,6 +873,35 @@ export default function ProvisioningDashboard({
       mObj.statusCounts[statusKey] = (mObj.statusCounts[statusKey] || 0) + 1;
     });
 
+    // Linear regression calculation for WO trendline
+    const activeMonths = Object.keys(monthlyMap)
+      .map((key) => parseInt(key, 10))
+      .filter((m) => monthlyMap[m].totalWO > 0);
+
+    let slope = 0;
+    let intercept = 0;
+    if (activeMonths.length > 1) {
+      const n = activeMonths.length;
+      let sumX = 0;
+      let sumY = 0;
+      let sumXY = 0;
+      let sumX2 = 0;
+      activeMonths.forEach((m) => {
+        const yVal = monthlyMap[m].totalWO;
+        sumX += m;
+        sumY += yVal;
+        sumXY += m * yVal;
+        sumX2 += m * m;
+      });
+      const denom = n * sumX2 - sumX * sumX;
+      if (denom !== 0) {
+        slope = (n * sumXY - sumX * sumY) / denom;
+        intercept = (sumY - slope * sumX) / n;
+      }
+    } else if (activeMonths.length === 1) {
+      intercept = monthlyMap[activeMonths[0]].totalWO;
+    }
+
     return Object.keys(monthlyMap)
       .map((key) => parseInt(key))
       .sort((a, b) => a - b)
@@ -871,6 +910,9 @@ export default function ProvisioningDashboard({
         const completionRate = item.totalWO > 0 ? parseFloat(((item.totalRE / item.totalWO) * 100).toFixed(1)) : 0;
         const cancelRate = item.totalWO > 0 ? parseFloat(((item.totalCancel / item.totalWO) * 100).toFixed(1)) : 0;
         const pendingRate = item.totalWO > 0 ? parseFloat(((item.totalPending / item.totalWO) * 100).toFixed(1)) : 0;
+
+        // Statistical linear trend value for WO
+        const woLinearTrend = activeMonths.length > 0 ? Math.max(0, Math.round(slope * m + intercept)) : 0;
 
         // Flatten segment metrics onto root item for Recharts dataKey access
         const segmentEntries: Record<string, number> = {};
@@ -882,6 +924,7 @@ export default function ProvisioningDashboard({
         return {
           ...item,
           ...segmentEntries,
+          woLinearTrend,
           completionRate,
           cancelRate,
           pendingRate,
@@ -2836,26 +2879,50 @@ export default function ProvisioningDashboard({
                   />
                 </div>
                 <p className="text-xs text-slate-500 mt-1">
-                  Dalam 1 garis batang menampilkan komposisi per segmen layanan, keterangan Total WO &amp; Realisasi PS/RE di dalam batang, serta kurva Success Rate (%) tahun {selectedYear}.
+                  Dalam 1 garis batang menampilkan komposisi per segmen layanan, keterangan Total WO &amp; Realisasi PS/RE di dalam batang, garis tren jumlah WO, serta kurva Success Rate (%) tahun {selectedYear}.
                 </p>
               </div>
 
-              {/* Metric Mode Toggle (WO vs RE) */}
-              <div className="flex items-center bg-slate-100 p-0.5 rounded-xl text-xs font-bold self-start md:self-auto border border-slate-200/60 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setMonthlyChartMetric('WO')}
-                  className={`px-3 py-1 rounded-lg transition-all ${monthlyChartMetric === 'WO' ? 'bg-white text-slate-900 shadow-xs font-black' : 'text-slate-500 hover:text-slate-800'}`}
-                >
-                  Volume WO (PSB)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMonthlyChartMetric('RE')}
-                  className={`px-3 py-1 rounded-lg transition-all ${monthlyChartMetric === 'RE' ? 'bg-white text-emerald-700 shadow-xs font-black' : 'text-slate-500 hover:text-slate-800'}`}
-                >
-                  Realisasi Selesai (RE)
-                </button>
+              {/* Controls: Metric Mode Toggle (WO vs RE) & Garis Tren WO */}
+              <div className="flex items-center flex-wrap gap-2 self-start md:self-auto shrink-0">
+                <div className="flex items-center bg-slate-100 p-0.5 rounded-xl text-xs font-bold border border-slate-200/60 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setMonthlyChartMetric('WO')}
+                    className={`px-3 py-1 rounded-lg transition-all ${monthlyChartMetric === 'WO' ? 'bg-white text-slate-900 shadow-xs font-black' : 'text-slate-500 hover:text-slate-800'}`}
+                  >
+                    Volume WO (PSB)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMonthlyChartMetric('RE')}
+                    className={`px-3 py-1 rounded-lg transition-all ${monthlyChartMetric === 'RE' ? 'bg-white text-emerald-700 shadow-xs font-black' : 'text-slate-500 hover:text-slate-800'}`}
+                  >
+                    Realisasi Selesai (RE)
+                  </button>
+                </div>
+
+                {/* Tren Jumlah WO Toggle */}
+                <div className="flex items-center bg-slate-100 p-0.5 rounded-xl text-xs font-bold border border-slate-200/60 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowWoTrend(!showWoTrend)}
+                    className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-lg transition-all ${showWoTrend ? 'bg-orange-500 text-white shadow-xs font-extrabold' : 'text-slate-500 hover:text-slate-800'}`}
+                    title="Tampilkan / sembunyikan garis tren jumlah WO bulanan"
+                  >
+                    <span className={`w-2 h-2 rounded-full ${showWoTrend ? 'bg-white' : 'bg-orange-500'} inline-block`} />
+                    <span>Garis Tren WO</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowLinearTrend(!showLinearTrend)}
+                    className={`flex items-center space-x-1 px-2.5 py-1 rounded-lg transition-all ${showLinearTrend ? 'bg-rose-600 text-white shadow-xs font-extrabold' : 'text-slate-500 hover:text-slate-800'}`}
+                    title="Tampilkan / sembunyikan garis regresi linier WO"
+                  >
+                    <span className="w-2.5 border-t border-dashed border-current inline-block" />
+                    <span>Tren Linier</span>
+                  </button>
+                </div>
               </div>
             </div>
             
@@ -2866,7 +2933,7 @@ export default function ProvisioningDashboard({
                 const colorInfo = getSegmentColorInfo(seg, idx);
                 return (
                   <div key={seg} className="flex items-center space-x-1.5 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-200/70">
-                    <span className="w-2.5 h-2.5 rounded-xs shrink-0 shadow-2xs border border-black" style={{ backgroundColor: colorInfo.color }} />
+                    <span className="w-2.5 h-2.5 rounded-xs shrink-0 shadow-2xs border border-slate-200/60" style={{ backgroundColor: colorInfo.color }} />
                     <span className="text-[11px] text-slate-700 font-semibold">{seg}</span>
                   </div>
                 );
@@ -2879,6 +2946,20 @@ export default function ProvisioningDashboard({
                   <span className="text-emerald-300 font-extrabold">PS/RE:</span>
                   <span className="text-emerald-400 font-bold">Realisasi</span>
                 </div>
+                {showWoTrend && (
+                  <div className="flex items-center space-x-1.5 bg-orange-50 px-2 py-0.5 rounded-md border border-orange-200/60">
+                    <span className="w-3.5 h-0.5 bg-orange-500 block relative">
+                      <span className="absolute left-1/2 -top-1 w-2 h-2 rounded-full bg-orange-500 -translate-x-1/2 ring-1 ring-white" />
+                    </span>
+                    <span className="text-[11px] text-orange-700 font-semibold">Garis Tren WO</span>
+                  </div>
+                )}
+                {showLinearTrend && (
+                  <div className="flex items-center space-x-1.5 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200/60">
+                    <span className="w-3.5 border-t-2 border-dashed border-rose-600 block" />
+                    <span className="text-[11px] text-rose-700 font-semibold">Tren Linier WO</span>
+                  </div>
+                )}
                 <div className="flex items-center space-x-1.5 bg-indigo-50/70 px-2 py-0.5 rounded-md border border-indigo-200/50">
                   <span className="w-3 h-0.5 bg-indigo-500 block relative">
                     <span className="absolute left-1/2 -top-1 w-2 h-2 rounded-full bg-indigo-500 -translate-x-1/2" />
@@ -2935,7 +3016,7 @@ export default function ProvisioningDashboard({
                   }
                 />
 
-                {/* 1 SINGLE BAR PER MONTH: STACKED BY SEGMENT WITH BLACK BORDER & IN-BAR TOTAL WO + REALISASI PS/RE */}
+                {/* 1 SINGLE BAR PER MONTH: STACKED BY SEGMENT WITHOUT OUTLINE & IN-BAR TOTAL WO + REALISASI PS/RE */}
                 <Bar
                   yAxisId="left"
                   dataKey={monthlyChartMetric === 'WO' ? 'totalWO' : 'totalRE'}
@@ -2952,7 +3033,7 @@ export default function ProvisioningDashboard({
                       return <g />;
                     }
 
-                    // 1. Compute stacked segment rectangles from bottom (y + height) to top (y)
+                    // 1. Compute stacked segment rectangles from bottom (y + height) to top (y) - clean without stroke outline
                     const nonZeroSegments = activeSegmentsToShow
                       .map((seg, idx) => {
                         const val = monthlyChartMetric === 'WO' ? (payload[seg] || 0) : (payload[`re_${seg}`] || 0);
@@ -2976,8 +3057,6 @@ export default function ProvisioningDashboard({
                           width={width}
                           height={segH}
                           fill={s.color}
-                          stroke="#000000"
-                          strokeWidth={1}
                         />
                       );
                     });
@@ -3074,13 +3153,44 @@ export default function ProvisioningDashboard({
                   }}
                 />
 
+                {/* GARIS TREN JUMLAH WO (BULANAN) */}
+                {showWoTrend && (
+                  <Line
+                    yAxisId="left"
+                    type="monotone"
+                    dataKey="totalWO"
+                    name="Garis Tren WO"
+                    stroke="#F97316"
+                    strokeWidth={2.8}
+                    dot={{ fill: '#F97316', stroke: '#FFFFFF', strokeWidth: 2, r: 4 }}
+                    activeDot={{ r: 6, fill: '#EA580C', stroke: '#FFFFFF', strokeWidth: 2 }}
+                    isAnimationActive={false}
+                  />
+                )}
+
+                {/* GARIS TREN LINIER WO (REGRESI) */}
+                {showLinearTrend && (
+                  <Line
+                    yAxisId="left"
+                    type="linear"
+                    dataKey="woLinearTrend"
+                    name="Tren Linier WO"
+                    stroke="#EF4444"
+                    strokeWidth={2}
+                    strokeDasharray="4 4"
+                    dot={false}
+                    isAnimationActive={false}
+                  />
+                )}
+
+                {/* KURVA SUCCESS RATE (%) */}
                 <Line
                   yAxisId="right"
                   type="monotone"
                   dataKey="completionRate"
                   stroke="#6366F1"
                   strokeWidth={2.5}
-                  dot={{ fill: '#6366F1', r: 3.5 }}
+                  dot={{ fill: '#6366F1', stroke: '#FFFFFF', strokeWidth: 1.5, r: 3.5 }}
                   activeDot={{ r: 5 }}
                   name="Completion Rate (%)"
                 />
@@ -3297,21 +3407,22 @@ export default function ProvisioningDashboard({
         {sectorMonthSummary.totalWO > 0 ? (
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-center pt-2">
             {/* Pie / Donut Chart */}
-            <div className="lg:col-span-2 flex flex-col items-center justify-center">
-              <div className="relative w-64 h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
+            <div className="lg:col-span-2 flex flex-col items-center justify-center p-4 bg-slate-50/50 rounded-2xl border border-slate-100/80">
+              <div className="relative w-full max-w-[280px] h-64 sm:h-72 flex items-center justify-center">
+                <ResponsiveContainer width="100%" height="100%" minHeight={240}>
+                  <PieChart margin={{ top: 10, right: 10, bottom: 10, left: 10 }} className="overflow-visible" style={{ overflow: 'visible' }}>
                     <Pie
                       data={sectorMonthPieData}
                       cx="50%"
                       cy="50%"
-                      innerRadius={65}
-                      outerRadius={95}
+                      innerRadius={58}
+                      outerRadius={84}
                       paddingAngle={3}
                       dataKey="value"
+                      isAnimationActive={false}
                     >
                       {sectorMonthPieData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
+                        <Cell key={`cell-${index}`} fill={entry.color} stroke="#FFFFFF" strokeWidth={2} />
                       ))}
                     </Pie>
                     <Tooltip
@@ -3319,9 +3430,12 @@ export default function ProvisioningDashboard({
                         if (active && payload && payload.length) {
                           const data = payload[0].payload;
                           return (
-                            <div className="bg-slate-900 text-white px-3 py-2 rounded-xl text-xs shadow-md border border-slate-800">
-                              <p className="font-bold">{data.name}</p>
-                              <p className="font-mono mt-0.5 font-semibold text-sky-400">
+                            <div className="bg-slate-900 text-white px-3.5 py-2 rounded-xl text-xs shadow-xl border border-slate-800 z-50">
+                              <p className="font-bold flex items-center space-x-1.5">
+                                <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: data.color }} />
+                                <span>{data.name}</span>
+                              </p>
+                              <p className="font-mono mt-1 font-semibold text-emerald-400">
                                 {formatNum(data.value)} WO ({data.percentage}%)
                               </p>
                             </div>
@@ -3342,11 +3456,11 @@ export default function ProvisioningDashboard({
               </div>
 
               {/* Mini Legend for the Donut Chart */}
-              <div className="flex flex-wrap justify-center gap-4 mt-2">
-                {sectorMonthPieData.map((item, idx) => (
-                  <div key={item.name} className="flex items-center space-x-2 text-[11px] font-bold text-slate-600">
+              <div className="flex flex-wrap justify-center gap-2.5 mt-2">
+                {sectorMonthPieData.map((item) => (
+                  <div key={item.name} className="flex items-center space-x-1.5 text-[11px] font-bold text-slate-600 bg-white px-2.5 py-1 rounded-lg border border-slate-200/70 shadow-2xs">
                     <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                    <span>{item.name}: <span className="text-slate-800">{item.percentage}%</span></span>
+                    <span>{item.name}: <span className="text-slate-800 font-mono font-extrabold">{item.percentage}%</span></span>
                   </div>
                 ))}
               </div>

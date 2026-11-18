@@ -47,6 +47,7 @@ import {
   getGroupedServiceAreas
 } from '../data/adoMadiunData';
 import AIEvaluationModal, { AIEvaluationButton } from './AIEvaluationModal';
+import { useLanguage } from '../lib/i18n';
 
 interface AdoDashboardProps {
   activeSubTab?: 'all' | 'peta' | 'teknisi' | 'battlemap';
@@ -57,6 +58,8 @@ export default function AdoDashboard({
   activeSubTab = 'all',
   setActiveSubTab
 }: AdoDashboardProps) {
+  const { t, language, isEn } = useLanguage();
+
   // Filters
   const [selectedSA, setSelectedSA] = useState<string>('ALL');
   const [selectedMitra, setSelectedMitra] = useState<string>('ALL');
@@ -489,21 +492,23 @@ export default function AdoDashboard({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-200/80">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-red-600">
-              <span>Branch Madiun (Witel Madiun - Kediri)</span>
+              <span>{isEn ? 'Branch Madiun (Madiun - Kediri Region)' : 'Branch Madiun (Witel Madiun - Kediri)'}</span>
               <span aria-hidden="true">·</span>
-              <span>7 Service Area</span>
+              <span>{isEn ? '7 Service Areas' : '7 Service Area'}</span>
               <span aria-hidden="true">·</span>
-              <span>16 Sektor Operasional</span>
+              <span>{isEn ? '16 Operational Sectors' : '16 Sektor Operasional'}</span>
               <span aria-hidden="true">·</span>
-              <span>Peta Kota/Kecamatan Riil</span>
+              <span>{isEn ? 'Real City/District Map' : 'Peta Kota/Kecamatan Riil'}</span>
             </div>
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              ADO — Analisis Daerah Operasi & Battle Map Kompetitor Branch Madiun
+              {isEn
+                ? 'ADO — Operational Area Analysis & Branch Madiun Competitor Battle Map'
+                : 'ADO — Analisis Daerah Operasi & Battle Map Kompetitor Branch Madiun'}
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 max-w-4xl leading-relaxed">
-              Pemetaan terpadu wilayah kota/kecamatan riil di 16 Sektor, distribusi jumlah teknisi{' '}
-              <strong className="text-slate-800">Provisioning (42 Personel)</strong> &{' '}
-              <strong className="text-slate-800">Assurance (104 Personel)</strong> beserta mitra pelaksana, serta peta persaingan penyedia layanan internet (ISP) di setiap wilayah.
+              {isEn
+                ? 'Integrated real city and district mapping across 16 Sectors, workforce deployment of Provisioning (42 Personnel) & Assurance (104 Personnel) with contractor partners, and ISP competitor battle map across each territory.'
+                : 'Pemetaan terpadu wilayah kota/kecamatan riil di 16 Sektor, distribusi jumlah teknisi Provisioning (42 Personel) & Assurance (104 Personel) beserta mitra pelaksana, serta peta persaingan penyedia layanan internet (ISP) di setiap wilayah.'}
             </p>
           </div>
 
@@ -552,31 +557,31 @@ export default function AdoDashboard({
           {/* Card 1: Cakupan Wilayah */}
           <div className="p-4 rounded-xl bg-slate-50/90 border border-slate-200/80 flex flex-col justify-between">
             <div className="flex items-center justify-between text-xs text-slate-500 font-semibold">
-              <span>Cakupan Wilayah ADO</span>
+              <span>{isEn ? 'ADO Territory Coverage' : 'Cakupan Wilayah ADO'}</span>
               <Globe className="w-4 h-4 text-slate-700" />
             </div>
             <div className="my-2 flex items-baseline gap-2">
               <span className="text-2xl font-black font-mono tabular-nums text-slate-900">
                 {filteredSectors.length}
               </span>
-              <span className="text-xs font-bold text-slate-600">Sektor Aktif</span>
+              <span className="text-xs font-bold text-slate-600">{isEn ? 'Active Sectors' : 'Sektor Aktif'}</span>
             </div>
             <div className="text-[11px] text-slate-500 font-mono tabular-nums">
-              7 SA · {summaryStats.totalKecamatan} Kecamatan Riil
+              7 SA · {summaryStats.totalKecamatan} {isEn ? 'Districts' : 'Kecamatan Riil'}
             </div>
           </div>
 
           {/* Card 2: Total Teknisi Provisioning */}
           <div className="p-4 rounded-xl bg-amber-50/60 border border-amber-200/80 flex flex-col justify-between">
             <div className="flex items-center justify-between text-xs text-amber-800 font-semibold">
-              <span>Teknisi Provisioning</span>
+              <span>{isEn ? 'Provisioning Technicians' : 'Teknisi Provisioning'}</span>
               <Wrench className="w-4 h-4 text-amber-600" />
             </div>
             <div className="my-2 flex items-baseline gap-2">
               <span className="text-2xl font-black font-mono tabular-nums text-amber-900">
                 {summaryStats.totalProv}
               </span>
-              <span className="text-xs font-bold text-amber-700">Personel PSB</span>
+              <span className="text-xs font-bold text-amber-700">{isEn ? 'PSB Personnel' : 'Personel PSB'}</span>
             </div>
             <div className="text-[11px] text-amber-700/90 font-mono tabular-nums">
               TA: {summaryStats.byMitra['TELKOM AKSES'].prov} · DKU: {summaryStats.byMitra['PT. DKU'].prov} · GTI: {summaryStats.byMitra['PT. GTI'].prov}
@@ -586,14 +591,14 @@ export default function AdoDashboard({
           {/* Card 3: Total Teknisi Assurance */}
           <div className="p-4 rounded-xl bg-sky-50/60 border border-sky-200/80 flex flex-col justify-between">
             <div className="flex items-center justify-between text-xs text-sky-800 font-semibold">
-              <span>Teknisi Assurance</span>
+              <span>{isEn ? 'Assurance Technicians' : 'Teknisi Assurance'}</span>
               <Shield className="w-4 h-4 text-sky-600" />
             </div>
             <div className="my-2 flex items-baseline gap-2">
               <span className="text-2xl font-black font-mono tabular-nums text-sky-900">
                 {summaryStats.totalAssu}
               </span>
-              <span className="text-xs font-bold text-sky-700">Personel IOAN</span>
+              <span className="text-xs font-bold text-sky-700">{isEn ? 'IOAN Personnel' : 'Personel IOAN'}</span>
             </div>
             <div className="text-[11px] text-sky-700/90 font-mono tabular-nums">
               TA: {summaryStats.byMitra['TELKOM AKSES'].assu} · DKU: {summaryStats.byMitra['PT. DKU'].assu} · GTI: {summaryStats.byMitra['PT. GTI'].assu}
@@ -603,14 +608,14 @@ export default function AdoDashboard({
           {/* Card 4: Grand Total Teknisi */}
           <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80 flex flex-col justify-between">
             <div className="flex items-center justify-between text-xs text-emerald-800 font-semibold">
-              <span>Total Teknisi Branch</span>
+              <span>{isEn ? 'Total Branch Technicians' : 'Total Teknisi Branch'}</span>
               <Users className="w-4 h-4 text-emerald-600" />
             </div>
             <div className="my-2 flex items-baseline gap-2">
               <span className="text-2xl font-black font-mono tabular-nums text-emerald-900">
                 {summaryStats.totalTech}
               </span>
-              <span className="text-xs font-bold text-emerald-700">Total Personel</span>
+              <span className="text-xs font-bold text-emerald-700">{isEn ? 'Total Personnel' : 'Total Personel'}</span>
             </div>
             <div className="text-[11px] text-emerald-700/90 font-mono tabular-nums">
               Assurance {((summaryStats.totalAssu / (summaryStats.totalTech || 1)) * 100).toFixed(0)}% · Prov {((summaryStats.totalProv / (summaryStats.totalTech || 1)) * 100).toFixed(0)}%
@@ -620,14 +625,14 @@ export default function AdoDashboard({
           {/* Card 5: Battle Map Kompetitor */}
           <div className="p-4 rounded-xl bg-rose-50/60 border border-rose-200/80 flex flex-col justify-between">
             <div className="flex items-center justify-between text-xs text-rose-800 font-semibold">
-              <span>Battle Map Kompetitor</span>
+              <span>{isEn ? 'ISP Competitor Battle Map' : 'Battle Map Kompetitor'}</span>
               <Swords className="w-4 h-4 text-rose-600" />
             </div>
             <div className="my-2 flex items-baseline gap-2">
               <span className="text-2xl font-black font-mono tabular-nums text-rose-900">
                 {summaryStats.redZones}
               </span>
-              <span className="text-xs font-bold text-rose-700">Red Zone Ketat</span>
+              <span className="text-xs font-bold text-rose-700">{isEn ? 'Tight Red Zone' : 'Red Zone Ketat'}</span>
             </div>
             <div className="text-[11px] text-rose-700/90 font-mono tabular-nums">
               {summaryStats.amberZones} Amber · {summaryStats.greenZones} Stronghold · Avg Share {summaryStats.avgShare}%
@@ -640,13 +645,13 @@ export default function AdoDashboard({
           <div className="flex flex-wrap items-center gap-2">
             {/* Filter Service Area */}
             <div className="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-xl px-3 py-1.5">
-              <span className="text-[11px] font-bold text-slate-500">Service Area:</span>
+              <span className="text-[11px] font-bold text-slate-500">{isEn ? 'Service Area:' : 'Service Area:'}</span>
               <select
                 value={selectedSA}
                 onChange={(e) => setSelectedSA(e.target.value)}
                 className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer"
               >
-                <option value="ALL">Semua SA (7 Service Area)</option>
+                <option value="ALL">{isEn ? 'All SA (7 Service Areas)' : 'Semua SA (7 Service Area)'}</option>
                 <option value="MADIUN">1. SA MADIUN (3 Sektor)</option>
                 <option value="MAGETAN">2. SA MAGETAN (2 Sektor)</option>
                 <option value="PONOROGO">3. SA PONOROGO (3 Sektor)</option>
@@ -659,13 +664,13 @@ export default function AdoDashboard({
 
             {/* Filter Mitra */}
             <div className="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-xl px-3 py-1.5">
-              <span className="text-[11px] font-bold text-slate-500">Mitra:</span>
+              <span className="text-[11px] font-bold text-slate-500">{isEn ? 'Contractor:' : 'Mitra:'}</span>
               <select
                 value={selectedMitra}
                 onChange={(e) => setSelectedMitra(e.target.value)}
                 className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer"
               >
-                <option value="ALL">Semua Mitra (TA, DKU, GTI)</option>
+                <option value="ALL">{isEn ? 'All Partners (TA, DKU, GTI)' : 'Semua Mitra (TA, DKU, GTI)'}</option>
                 <option value="TELKOM AKSES">TELKOM AKSES (9 Sektor)</option>
                 <option value="PT. DKU">PT. DKU (2 Sektor)</option>
                 <option value="PT. GTI">PT. GTI (5 Sektor)</option>
@@ -674,16 +679,16 @@ export default function AdoDashboard({
 
             {/* Filter Zona Battle Map */}
             <div className="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-xl px-3 py-1.5">
-              <span className="text-[11px] font-bold text-slate-500">Zona ISP:</span>
+              <span className="text-[11px] font-bold text-slate-500">{isEn ? 'ISP Zone:' : 'Zona ISP:'}</span>
               <select
                 value={selectedZone}
                 onChange={(e) => setSelectedZone(e.target.value)}
                 className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer"
               >
-                <option value="ALL">Semua Zona Kompetisi</option>
-                <option value="RED ZONE">RED ZONE (Persaingan Tinggi)</option>
-                <option value="AMBER ZONE">AMBER ZONE (Menengah)</option>
-                <option value="GREEN ZONE">GREEN ZONE (Dominasi Telkom)</option>
+                <option value="ALL">{isEn ? 'All Competition Zones' : 'Semua Zona Kompetisi'}</option>
+                <option value="RED ZONE">{isEn ? 'RED ZONE (High Rivalry)' : 'RED ZONE (Persaingan Tinggi)'}</option>
+                <option value="AMBER ZONE">{isEn ? 'AMBER ZONE (Moderate)' : 'AMBER ZONE (Menengah)'}</option>
+                <option value="GREEN ZONE">{isEn ? 'GREEN ZONE (Telkom Stronghold)' : 'GREEN ZONE (Dominasi Telkom)'}</option>
               </select>
             </div>
 
@@ -694,7 +699,7 @@ export default function AdoDashboard({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari Sektor, Kecamatan, Kota, atau ISP (Biznet, ICONNET)..."
+                placeholder={isEn ? "Search Sector, District, City, or ISP (Biznet, ICONNET)..." : "Cari Sektor, Kecamatan, Kota, atau ISP (Biznet, ICONNET)..."}
                 className="w-full pl-8 pr-3 py-1.5 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-red-400"
               />
             </div>
@@ -707,14 +712,14 @@ export default function AdoDashboard({
               onClick={() => document.getElementById('ado-section-map')?.scrollIntoView({ behavior: 'smooth' })}
               className="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white hover:text-slate-900 transition-colors cursor-pointer whitespace-nowrap"
             >
-              01. Peta Wilayah & Kecamatan
+              {isEn ? '01. Territory & District Map' : '01. Peta Wilayah & Kecamatan'}
             </button>
             <button
               type="button"
               onClick={() => document.getElementById('ado-section-battlemap')?.scrollIntoView({ behavior: 'smooth' })}
               className="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white hover:text-slate-900 transition-colors cursor-pointer whitespace-nowrap"
             >
-              02. Battle Map ISP
+              {isEn ? '02. ISP Battle Map' : '02. Battle Map ISP'}
             </button>
           </div>
         </div>

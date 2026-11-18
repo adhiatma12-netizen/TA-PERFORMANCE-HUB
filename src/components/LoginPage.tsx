@@ -22,12 +22,15 @@ import {
   SHEET_NAME 
 } from '../lib/auth';
 import AnimatedBorderBeam from './AnimatedBorderBeam';
+import { HeaderLanguageSwitcher, useLanguage } from '../lib/i18n';
 
 interface LoginPageProps {
   onLoginSuccess: (user: string, role: string) => void;
 }
 
 export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
+  const { t, isEn } = useLanguage();
+
   // Authentication Method: 'local' (Google Sheets - Default) atau 'ldap' (SSO)
   const [authMethod, setAuthMethod] = useState<AuthMethod>('local');
 
@@ -184,32 +187,37 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
             </div>
           </div>
 
-          {/* Live Status Pill: Sesuai metode yang dipilih */}
-          {authMethod === 'local' ? (
-            <div className="hidden sm:flex items-center space-x-2 bg-white/90 backdrop-blur-md border border-slate-200/90 px-3.5 py-1.5 rounded-full text-xs text-slate-700 shadow-sm">
-              {isLoadingSheet ? (
-                <>
-                  <RefreshCw className="w-3.5 h-3.5 text-amber-500 animate-spin" />
-                  <span className="text-slate-500 font-medium">Memuat User List...</span>
-                </>
-              ) : isLiveSync ? (
-                <>
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="text-emerald-700 font-semibold">Database User Terhubung ({accounts.length} Reg)</span>
-                </>
-              ) : (
-                <>
-                  <span className="w-2 h-2 rounded-full bg-amber-500" />
-                  <span className="text-amber-700 font-semibold">Local User Cache ({accounts.length} Reg)</span>
-                </>
-              )}
-            </div>
-          ) : (
-            <div className="hidden sm:flex items-center space-x-2 bg-white/90 backdrop-blur-md border border-slate-200/90 px-3.5 py-1.5 rounded-full text-xs text-slate-700 shadow-sm">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-emerald-700 font-semibold">SSO Terhubung</span>
-            </div>
-          )}
+          {/* Right Header Section: Language Switcher & Live Status Pill */}
+          <div className="flex items-center space-x-3">
+            <HeaderLanguageSwitcher variant="light" />
+
+            {/* Live Status Pill: Sesuai metode yang dipilih */}
+            {authMethod === 'local' ? (
+              <div className="hidden sm:flex items-center space-x-2 bg-white/90 backdrop-blur-md border border-slate-200/90 px-3.5 py-1.5 rounded-full text-xs text-slate-700 shadow-sm">
+                {isLoadingSheet ? (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5 text-amber-500 animate-spin" />
+                    <span className="text-slate-500 font-medium">Memuat User List...</span>
+                  </>
+                ) : isLiveSync ? (
+                  <>
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="text-emerald-700 font-semibold">Database User Terhubung ({accounts.length} Reg)</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="w-2 h-2 rounded-full bg-amber-500" />
+                    <span className="text-amber-700 font-semibold">Local User Cache ({accounts.length} Reg)</span>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div className="hidden sm:flex items-center space-x-2 bg-white/90 backdrop-blur-md border border-slate-200/90 px-3.5 py-1.5 rounded-full text-xs text-slate-700 shadow-sm">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="text-emerald-700 font-semibold">SSO Terhubung</span>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
@@ -241,7 +249,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
               TELKOM AKSES BUSINESS DASHBOARD
             </h1>
             <p className="text-xs text-slate-500 mt-2 font-medium">
-              Pilih metode autentikasi dan masukkan kredensial untuk masuk.
+              {isEn ? 'Select authentication method and enter credentials to sign in.' : 'Pilih metode autentikasi dan masukkan kredensial untuk masuk.'}
             </p>
           </div>
 
@@ -295,7 +303,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder={authMethod === 'ldap' ? 'Masukkan User ID' : 'Masukkan Username'}
+                  placeholder={authMethod === 'ldap' ? (isEn ? 'Enter SSO User ID' : 'Masukkan User ID') : (isEn ? 'Enter Username' : 'Masukkan Username')}
                   className="w-full bg-slate-50/80 border border-slate-200/90 rounded-xl pl-10 pr-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:border-red-500 focus:ring-2 focus:ring-red-500/20 transition-all font-medium"
                 />
               </div>
@@ -318,8 +326,8 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={
                     authMethod === 'ldap' 
-                      ? 'Masukkan Password SSO' 
-                      : 'Masukkan Password (kosongkan jika tanpa password)'
+                      ? (isEn ? 'Enter SSO Password' : 'Masukkan Password SSO')
+                      : (isEn ? 'Enter Password (blank if none)' : 'Masukkan Password (kosongkan jika tanpa password)')
                   }
                   className="w-full bg-slate-50/80 border border-slate-200/90 rounded-xl pl-10 pr-11 py-3 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:border-red-500 focus:ring-2 focus:ring-red-500/20 transition-all font-medium"
                 />
@@ -327,7 +335,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3.5 text-slate-400 hover:text-slate-700 transition-colors p-1"
-                  title={showPassword ? 'Sembunyikan Password' : 'Tampilkan Password'}
+                  title={showPassword ? (isEn ? 'Hide Password' : 'Sembunyikan Password') : (isEn ? 'Show Password' : 'Tampilkan Password')}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -343,7 +351,9 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="w-4 h-4 rounded border-slate-300 bg-white text-red-600 focus:ring-red-500 focus:ring-offset-white"
                 />
-                <span className="group-hover:text-slate-900 transition-colors font-medium">Ingat Sesi Login</span>
+                <span className="group-hover:text-slate-900 transition-colors font-medium">
+                  {isEn ? 'Remember Login Session' : 'Ingat Sesi Login'}
+                </span>
               </label>
               
               {authMethod === 'local' && (
@@ -351,7 +361,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
                   type="button" 
                   onClick={loadAccounts}
                   className="inline-flex items-center space-x-1 text-slate-500 hover:text-red-600 transition-colors font-medium"
-                  title="Sinkronkan Ulang User List"
+                  title={isEn ? 'Resync User List' : 'Sinkronkan Ulang User List'}
                 >
                   <RefreshCw className={`w-3 h-3 ${isLoadingSheet ? 'animate-spin' : ''}`} />
                   <span>Sync List User</span>
@@ -405,8 +415,19 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
 
       {/* Bottom Footer (Frozen / Fixed) */}
       <footer className="sticky bottom-0 z-30 shrink-0 w-full bg-white/85 backdrop-blur-md border-t border-slate-200/80 py-3 text-center text-xs text-slate-500 shadow-xs">
-        <div className="w-full max-w-7xl mx-auto px-6 flex items-center justify-center">
+        <div className="w-full max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
           <p>© 2026 Adhiatma21 Creative Studio - Service Area Performance Dashboard. All rights reserved.</p>
+          <a
+            href="/Laporan_Audit_Keamanan_Telkom_Akses.pdf"
+            download="Laporan_Audit_Keamanan_Telkom_Akses.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center space-x-1.5 text-xs text-slate-600 hover:text-red-600 font-bold transition-colors cursor-pointer"
+            title="Unduh Dokumen PDF Laporan Audit Keamanan Sistem & VAPT"
+          >
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span>Laporan Hasil Audit Security (PDF)</span>
+          </a>
         </div>
       </footer>
 

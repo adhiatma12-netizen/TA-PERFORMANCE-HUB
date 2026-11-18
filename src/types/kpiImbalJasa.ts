@@ -52,7 +52,7 @@ export interface KpiIndicatorSummaryRow {
 
 export type KpiIndicatorRow = KpiIndicatorSummaryRow;
 
-export type KpiMonth = 'SEPTEMBER' | 'AGUSTUS' | 'JULI' | 'JUNI' | 'MEI';
+export type KpiMonth = 'NOVEMBER' | 'OKTOBER' | 'SEPTEMBER' | 'AGUSTUS' | 'JULI' | 'JUNI' | 'MEI';
 
 export interface KpiSpreadsheetSourceInfo {
   spreadsheetId: string;

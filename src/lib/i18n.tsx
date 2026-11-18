@@ -53,7 +53,7 @@ const translations: Record<Language, Record<string, string>> = {
     // Menu 2: Assurance
     menuAssurance: 'Performansi Assurance',
     menuAssuranceSub: 'Tiket & Penanganan Gangguan',
-    subAssuranceKpiAssurance: 'KPI Assurance',
+    subAssuranceKpiAssurance: 'KPI IMBAL JASA',
     subAssuranceTicketPerf: 'Performansi Tiket',
     subAssuranceOperations: 'Evaluasi Solusi Tiket',
     subAssuranceTicketLogs: 'Detail Transaksi & Log Tiket',
@@ -85,11 +85,21 @@ const translations: Record<Language, Record<string, string>> = {
     subKelolaDataIndicators: 'Kamus Data & Indikator',
     subKelolaDataUsers: 'Referensi Hak Akses User',
 
+    // Menu 7: ADO Branch Madiun
+    menuAdo: 'ADO Branch Madiun',
+    menuAdoSub: 'Peta Sektor, Teknisi & Battle Map',
+    subAdoMap: 'Peta Wilayah & Kecamatan',
+    subAdoBattleMap: 'Battle Map Kompetitor ISP',
+    subAssuranceKpiPiLaten: 'KPI PI LATEN',
+    subAssuranceKpiWisa: 'KPI-WISA',
+
     // Stage Headers
     stageBusinessKpi: '📈 Performansi Bisnis - Ringkasan & KPI Finansial',
     stageBusinessTrend: '📊 Performansi Bisnis - Trend Finansial Perbulan',
     stageBusinessPortfolio: '💼 Performansi Bisnis - Detail Portofolio & Program',
-    stageAssuranceKpiAssurance: '🏆 Performansi Assurance - KPI Assurance',
+    stageAssuranceKpiAssurance: '🏆 Performansi Assurance - KPI IMBAL JASA',
+    stageAssuranceKpiPiLaten: '🏆 Performansi Assurance - KPI PI LATEN',
+    stageAssuranceKpiWisa: '📊 Performansi Assurance - KPI-WISA',
     stageAssuranceTicketPerf: '🛠️ Ringkasan & Agregasi Tiket',
     stageAssuranceOperations: '🛠️ Evaluasi Solusi Tiket',
     stageAssuranceTicketLogs: '📋 Detail Transaksi & Log Tiket',
@@ -97,14 +107,24 @@ const translations: Record<Language, Record<string, string>> = {
     stageProvisioning: '📦 Performansi Provisioning',
     stageQe: '🛡️ Evaluasi QE Service Area',
     stageTechnician: '👷 Produktivitas, Rating & Leaderboard Teknisi Lapangan',
+    stageAdo: '🗺️ ADO Branch Madiun — Peta Sektor, Teknisi & Battle Map Kompetitor',
     stageKelolaData: '🗄️ Kelola Data, Link Spreadsheet & All Indikator Data',
+
+    // PDF Page Tags
+    pdfPageBisnis: 'Bisnis',
+    pdfPageAssurance: 'Assurance',
+    pdfPageProvisioning: 'Provisioning',
+    pdfPageQe: 'QE Mutu',
+    pdfPageTeknisi: 'Teknisi',
+    pdfPageAdo: 'ADO Madiun',
+    pdfPageKelolaData: 'Kelola Data',
 
     // Welcome Page
     welcomePortalBadge: 'Portal Terpadu Monitoring Performansi',
     welcomeTitle: 'Selamat Datang di Telkom Akses Performance Control HUB',
     welcomeDescription: 'Platform terintegrasi dengan kapabilitas analisa berbasis AI untuk memudahkan monitoring serta evaluasi performansi operasional Telkom Akses secara akurat dan komprehensif.',
     welcomeScopeTitle: 'Daftar Halaman & Ruang Lingkup',
-    welcomePageCount: '6 Halaman',
+    welcomePageCount: '7 Halaman',
     welcomeExploreTitle: 'Mulai Eksplorasi Dashboard',
     welcomeExploreDesc: 'Klik tombol di samping untuk langsung masuk ke halaman utama performansi.',
     welcomeProceedBtn: 'Lanjut ke Halaman Utama',
@@ -160,6 +180,30 @@ const translations: Record<Language, Record<string, string>> = {
     kproCount: 'Kendala Kpro',
     safetyScore: 'Skor K3 Safety',
     leaderboard: 'Peringkat Teknisi',
+
+    // Business Dashboard Specific Keys
+    filterPeriodMonth: 'Filter Periode Bulan',
+    allMonthsQ2: 'Semua Bulan (Q2 2026)',
+    resetFilter: 'Reset Filter',
+    resetFilterTooltip: 'Reset semua filter ke kondisi awal',
+    searchProgramName: 'Cari Nama Program',
+    searchProgramPlaceholder: 'Cari OSP, Provisioning, IOAN...',
+    exportCsv: 'Ekspor CSV',
+    exportCsvTooltip: 'Ekspor CSV Rincian Portofolio & Program',
+    totalRevenue: 'Total Revenue',
+    totalCogs: 'COGS (Biaya Pokok)',
+    marginPercent: 'Margin Laba Kotor',
+    totalPrograms: 'Total Program Kerja',
+    financialStatus: 'Status Finansial',
+    surplusProfit: 'Surplus / Laba',
+    deficitLoss: 'Defisit / Rugi',
+    topPortfolio: 'Portofolio Tertinggi',
+    topMargin: 'Margin Tertinggi',
+    deficitPrograms: 'Program Defisit / Rugi',
+    aiEvaluation: 'Evaluasi AI',
+    monthlyTrendChart: 'Grafik Tren Finansial Bulanan',
+    portfolioPerformance: 'Kinerja Portofolio & Program Kerja',
+    programBreakdown: 'Rincian Program Kerja',
   },
   en: {
     // Brand & Header
@@ -203,7 +247,7 @@ const translations: Record<Language, Record<string, string>> = {
     // Menu 2: Assurance
     menuAssurance: 'Assurance Performance',
     menuAssuranceSub: 'Tickets & Incident Handling',
-    subAssuranceKpiAssurance: 'KPI Assurance',
+    subAssuranceKpiAssurance: 'KPI IMBAL JASA',
     subAssuranceTicketPerf: 'Ticket Performance',
     subAssuranceOperations: 'Ticket Solution Evaluation',
     subAssuranceTicketLogs: 'Transaction Details & Ticket Logs',
@@ -235,11 +279,21 @@ const translations: Record<Language, Record<string, string>> = {
     subKelolaDataIndicators: 'Data Dictionary & Indicators',
     subKelolaDataUsers: 'User Access Rights Reference',
 
+    // Menu 7: ADO Branch Madiun
+    menuAdo: 'ADO Branch Madiun',
+    menuAdoSub: 'Sector Map, Techs & Battle Map',
+    subAdoMap: 'District & Sector Map',
+    subAdoBattleMap: 'ISP Competitor Battle Map',
+    subAssuranceKpiPiLaten: 'KPI PI LATEN',
+    subAssuranceKpiWisa: 'KPI-WISA',
+
     // Stage Headers
     stageBusinessKpi: '📈 Business Performance - Financial Summary & KPI',
     stageBusinessTrend: '📊 Business Performance - Monthly Financial Trend',
     stageBusinessPortfolio: '💼 Business Performance - Portfolio & Program Details',
-    stageAssuranceKpiAssurance: '🏆 Assurance Performance - KPI Assurance',
+    stageAssuranceKpiAssurance: '🏆 Assurance Performance - KPI IMBAL JASA',
+    stageAssuranceKpiPiLaten: '🏆 Assurance Performance - KPI PI LATEN',
+    stageAssuranceKpiWisa: '📊 Assurance Performance - KPI-WISA',
     stageAssuranceTicketPerf: '🛠️ Assurance Performance - Ticket Summary & Aggregation',
     stageAssuranceOperations: '🛠️ Assurance Performance - Ticket Solution Evaluation',
     stageAssuranceTicketLogs: '📋 Assurance Performance - Transaction Details & Logs (2,649 Tickets)',
@@ -247,14 +301,24 @@ const translations: Record<Language, Record<string, string>> = {
     stageProvisioning: '📦 IndiHome New Installation Performance (Provisioning)',
     stageQe: '🛡️ Service Area QE Evaluation',
     stageTechnician: '👷 Field Technician Productivity, Rating & Leaderboard',
+    stageAdo: '🗺️ ADO Branch Madiun — Sector Map, Techs & ISP Competitor Battle Map',
     stageKelolaData: '🗄️ Data Management, Spreadsheet Links & Indicators',
+
+    // PDF Page Tags
+    pdfPageBisnis: 'Business',
+    pdfPageAssurance: 'Assurance',
+    pdfPageProvisioning: 'Provisioning',
+    pdfPageQe: 'QE Quality',
+    pdfPageTeknisi: 'Technicians',
+    pdfPageAdo: 'ADO Madiun',
+    pdfPageKelolaData: 'Data Management',
 
     // Welcome Page
     welcomePortalBadge: 'Unified Performance Monitoring Portal',
     welcomeTitle: 'Welcome to Telkom Akses Performance Control HUB',
     welcomeDescription: 'Integrated platform featuring AI-powered analytics capabilities to streamline accurate, comprehensive operational performance monitoring for Telkom Akses.',
     welcomeScopeTitle: 'Directory of Pages & Functional Scope',
-    welcomePageCount: '6 Pages',
+    welcomePageCount: '7 Pages',
     welcomeExploreTitle: 'Start Exploring Dashboard',
     welcomeExploreDesc: 'Click the button beside to enter the main performance dashboard immediately.',
     welcomeProceedBtn: 'Proceed to Main Page',
@@ -310,6 +374,30 @@ const translations: Record<Language, Record<string, string>> = {
     kproCount: 'Kpro Obstacles',
     safetyScore: 'Safety & Quality Score',
     leaderboard: 'Technician Ranking',
+
+    // Business Dashboard Specific Keys
+    filterPeriodMonth: 'Period Month Filter',
+    allMonthsQ2: 'All Months (Q2 2026)',
+    resetFilter: 'Reset Filter',
+    resetFilterTooltip: 'Reset all filters to default',
+    searchProgramName: 'Search Program Name',
+    searchProgramPlaceholder: 'Search OSP, Provisioning, IOAN...',
+    exportCsv: 'Export CSV',
+    exportCsvTooltip: 'Export CSV Portfolio & Program Details',
+    totalRevenue: 'Total Revenue',
+    totalCogs: 'COGS (Cost of Goods Sold)',
+    marginPercent: 'Gross Profit Margin',
+    totalPrograms: 'Total Work Programs',
+    financialStatus: 'Financial Status',
+    surplusProfit: 'Surplus / Profitable',
+    deficitLoss: 'Deficit / Loss',
+    topPortfolio: 'Top Portfolio',
+    topMargin: 'Top Margin',
+    deficitPrograms: 'Deficit Programs',
+    aiEvaluation: 'AI Evaluation',
+    monthlyTrendChart: 'Monthly Financial Trend Chart',
+    portfolioPerformance: 'Portfolio & Work Program Performance',
+    programBreakdown: 'Work Program Breakdown',
   },
 };
 
@@ -378,7 +466,7 @@ export const useLanguage = () => useContext(LanguageContext);
 export const IndonesiaFlag: React.FC<{ className?: string }> = ({ className = "w-4 h-3" }) => (
   <svg 
     viewBox="0 0 640 480" 
-    className={`inline-block rounded-xs overflow-hidden shadow-2xs border border-slate-300/40 shrink-0 ${className}`}
+    className={`inline-block rounded-[2px] overflow-hidden shadow-2xs border border-black/25 shrink-0 ${className}`}
     aria-label="Bendera Indonesia"
   >
     <g fillRule="evenodd" strokeWidth="1pt">
@@ -394,7 +482,7 @@ export const IndonesiaFlag: React.FC<{ className?: string }> = ({ className = "w
 export const UkFlag: React.FC<{ className?: string }> = ({ className = "w-4 h-3" }) => (
   <svg 
     viewBox="0 0 640 480" 
-    className={`inline-block rounded-xs overflow-hidden shadow-2xs border border-slate-300/40 shrink-0 ${className}`}
+    className={`inline-block rounded-[2px] overflow-hidden shadow-2xs border border-black/25 shrink-0 ${className}`}
     aria-label="English Flag"
   >
     <path fill="#012169" d="M0 0h640v480H0z"/>
@@ -431,16 +519,14 @@ export const HeaderLanguageSwitcher: React.FC<{
       <button
         type="button"
         onClick={() => setLanguage('id')}
-        className={`flex items-center space-x-1.5 px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+        className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
           language === 'id'
-            ? isDark
-              ? 'bg-red-600 text-white shadow-xs font-black'
-              : 'bg-red-600 text-white shadow-xs font-black'
+            ? 'bg-red-600 text-white shadow-xs font-black ring-1 ring-red-400/50'
             : isDark
             ? 'text-slate-400 hover:text-white hover:bg-slate-800/80'
             : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
         }`}
-        title="Ubah ke Bahasa Indonesia"
+        title="Bahasa Indonesia (ID)"
         id="btn-lang-id"
       >
         <IndonesiaFlag className="w-4 h-2.5" />
@@ -451,16 +537,14 @@ export const HeaderLanguageSwitcher: React.FC<{
       <button
         type="button"
         onClick={() => setLanguage('en')}
-        className={`flex items-center space-x-1.5 px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+        className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
           language === 'en'
-            ? isDark
-              ? 'bg-red-600 text-white shadow-xs font-black'
-              : 'bg-red-600 text-white shadow-xs font-black'
+            ? 'bg-red-600 text-white shadow-xs font-black ring-1 ring-red-400/50'
             : isDark
             ? 'text-slate-400 hover:text-white hover:bg-slate-800/80'
             : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
         }`}
-        title="Switch to English"
+        title="English (EN)"
         id="btn-lang-en"
       >
         <UkFlag className="w-4 h-2.5" />

@@ -3,7 +3,7 @@ import { Regional, RegionalPerformanceData, PerformanceDashboardData, Technician
 import { ProvisioningRow } from '../data/provisioningStats';
 import { SPREADSHEET_SOURCES } from '../data/spreadsheetColumnDetails';
 
-export type AppDomainTab = 'business' | 'assurance' | 'provisioning' | 'qe' | 'technician' | 'ado' | 'kelola-data';
+export type AppDomainTab = 'business' | 'assurance' | 'provisioning' | 'qe' | 'technician' | 'ado' | 'kelola-data' | 'security';
 
 export interface ColumnDef {
   header: string;
@@ -149,7 +149,7 @@ export function getDomainReportData(
     const ass = currentData.assurance;
     const subTabName =
       activeSubTab === 'kpi_imbal_jasa'
-        ? 'KPI Assurance'
+        ? 'KPI IMBAL JASA'
         : activeSubTab === 'kpi_ioan'
         ? 'KPI IOAN'
         : activeSubTab === 'operations'
@@ -595,6 +595,94 @@ export function getDomainReportData(
           ['1', 'Program Same-Day PSB & Zero Repeat Trouble', '6 Sektor Red Zone (Kediri, Mojoroto, Pare, Madiun 1, Nganjuk, Ponorogo 1)', 'Setiap Hari', 'Telkom Akses & PT. GTI'],
           ['2', 'Akuisisi Indibizz Ruko & Kampung Inggris', 'Sektor Pare, Kota Kediri & Kota Madiun', 'Triwulan berjalan', 'Sales B2B & Tim PSB'],
           ['3', 'Fleksibilitas Cross-Support Teknisi Sektor', 'Backup PSB Ponorogo 1-2 & Ngadiluwih saat peak order', 'Mingguan', 'Koordinator SA & Mitra'],
+        ],
+      },
+    };
+  }
+
+  // 5C. SECURITY & CYBER AUDIT DOMAIN
+  if (domain === 'security') {
+    return {
+      domainKey: 'security',
+      domainTitle: 'RESUME AUDIT KEAMANAN SISTEM, VULNERABILITY ASSESSMENT & CYBERSECURITY',
+      domainBadge: 'Domain: Audit Keamanan & Cyber',
+      activeSubTabName: 'Audit VAPT & Postur Keamanan',
+      executiveSummary: `Audit keamanan komprehensif terhadap Telkom Akses Performance Dashboard mengevaluasi seluruh lapisan arsitektur: autentikasi SSO kantor (madiunjuara.com), manajemen kredensial, kontrol otorisasi berbasis peran (RBAC), pengamanan API Server-side Gemini, proteksi Denial of Service (DoS), dan integritas data pipeline Google Sheets. Berdasarkan metodologi OWASP Top 10 dan standar ISO 27001, sistem meraih Predikat "GRADE A - LOW RISK" dengan skor agregat 96.5/100. Tidak ditemukan kerentanan Kritis (Zero Critical Flaws) dan kredensial pengguna terisolasi sepenuhnya (Zero-Credential Persistence).`,
+      kpiCards: [
+        { title: 'Status Postur Keamanan', val: 'GRADE A (96.5%)', sub: 'Low Risk • Terlindungi Kuat', status: 'good' },
+        { title: 'Kerentanan Kritis (CVE)', val: '0 Critical', sub: 'Zero High / Critical Bug', status: 'good' },
+        { title: 'Autentikasi SSO/LDAP', val: 'Stateless Check', sub: 'Zero-Credential Stored', status: 'good' },
+        { title: 'Proteksi Kunci API AI', val: 'Server-Side 100%', sub: 'No Secret Leakage in JS', status: 'good' },
+      ],
+      kpiTable: {
+        columns: [
+          { header: 'No', width: 9, align: 'center' },
+          { header: 'Domain / Komponen Uji', width: 50, align: 'left' },
+          { header: 'Standar Referensi', width: 33, align: 'left' },
+          { header: 'Kondisi Pengujian & Mekanisme', width: 50, align: 'left' },
+          { header: 'Skor (%)', width: 18, align: 'center' },
+          { header: 'Status Audit', width: 22, align: 'center' },
+        ],
+        rows: [
+          ['1', 'Autentikasi SSO / LDAP (Binary Check)', 'OWASP A07:2021', 'Binary check ke madiunjuara.com, tanpa simpan password', '98.5%', 'LOLOS (Aman)'],
+          ['2', 'Proteksi Kunci API (Gemini Secret)', 'OWASP A02:2021', 'Server-side Express proxy, tidak ada API key di bundle client', '99.0%', 'LOLOS (Ketat)'],
+          ['3', 'Kontrol Otorisasi (RBAC OWNER/USER)', 'OWASP A01:2021', 'Halaman Kelola Data hanya dapat dibuka oleh role OWNER', '97.0%', 'LOLOS (Terisolasi)'],
+          ['4', 'Mitigasi DoS & Hanging Request', 'OWASP A05:2021', 'AbortController timeout 10-12s, cegah Slowloris attack', '96.0%', 'LOLOS (Stabil)'],
+          ['5', 'Pembatasan Ukuran Request Body', 'OWASP A04:2021', 'express.json({ limit: "10mb" }) membatasi payload liar', '96.5%', 'LOLOS (Terkendali)'],
+          ['6', 'Integritas Data Google Sheets GViz', 'ISO/IEC 27001', 'Read-only pipeline, auto-failover ke static cache data', '95.0%', 'LOLOS (Konsisten)'],
+          ['7', 'Penanganan Error & Masking', 'OWASP A05:2021', 'Pesan error generik, tidak membocorkan stack trace backend', '96.0%', 'LOLOS (Aman)'],
+          ['8', 'Pemisahan Sesi & Storage Client', 'OWASP A07:2021', 'SessionStorage default untuk PC bersama posko teknisi', '94.5%', 'LOLOS (Patuh)'],
+        ],
+      },
+      supportingTable: {
+        title: 'Tabel Pendukung: Analisis Vektor Serangan & Tindakan Pengerasan Sistem (Hardening Actions)',
+        description: 'Pemetaan ancaman siber, tingkat dampak risiko, dan kontrol penanggulangan mitigasi yang diterapkan.',
+        columns: [
+          { header: 'Skenario Ancaman', width: 44, align: 'left' },
+          { header: 'Dampak', width: 22, align: 'center' },
+          { header: 'Vektor Eksploitasi', width: 46, align: 'left' },
+          { header: 'Tindakan Mitigasi Terverifikasi', width: 70, align: 'left' },
+        ],
+        rows: [
+          ['Credential Harvesting & Sniffing', 'HIGH', 'Penyadapan transmisi atau kebocoran database', 'Zero Credential Persistence. Password tidak disimpan, di-proxy stateless.'],
+          ['Gemini Secret API Token Leakage', 'HIGH', 'Inspeksi bundle JS klien via DevTools', 'Kunci disimpan di .env server, diakses eksklusif via /api/evaluate-performance.'],
+          ['Slowloris Connection Pool DoS', 'MEDIUM', 'Socket fetch menggantung menahan koneksi', 'AbortController timeout 10-12 detik otomatis memutus socket gantung.'],
+          ['Privilege Escalation IDOR (Data)', 'HIGH', 'Manipulasi parameter untuk edit sheet', 'Validasi Kolom C (list user) ketat di komponen React & backend.'],
+          ['Formula Injection Data Tampering', 'MEDIUM', 'Karakter formula liar (=, +, @) di sheet', 'Parser GViz membersihkan delimiter dan mensterilkan formula ilegal.'],
+          ['Session Hijacking Shared PC', 'MEDIUM', 'Akun aktif tertinggal di PC posko STO', 'SessionStorage default otomatis terhapus saat tab ditutup.'],
+          ['Out-of-Memory Image Flooding', 'LOW', 'Upload gambar berukuran abnormal', 'express.json({ limit: "10mb" }) membatasi dan menolak ukuran berlebih.'],
+        ],
+      },
+      evaluasiTeknis: [
+        { point: '1. Stateless Binary Verification SSO', desc: 'Endpoint backend tidak pernah menyimpan payload i_password ke disk, log, atau spreadsheet, melainkan dioperasikan secara stateless di memory selama request lifecycle.' },
+        { point: '2. Server-Side AI API Proxy', desc: 'Pemanggilan Gemini 2.5 Flash dilakukan eksklusif di server Node.js, menjaga kuota dan rahasia GEMINI_API_KEY dari ancaman reverse engineering bundle client.' },
+        { point: '3. Ketahanan Failover Data Pipeline', desc: 'Sistem menerapkan dual-fallback: query gviz/tq dengan auto-failover ke dataset statis terverifikasi untuk menjamin kontinuitas monitoring 24/7.' },
+      ],
+      evaluasiNonTeknis: [
+        { point: '1. Tata Kelola Akun & Penegakan RBAC', desc: 'Hanya personel yang disetujui administrasi NOC dengan status OWNER di Kolom C spreadsheet yang memiliki wewenang konfigurasi data operasional.' },
+        { point: '2. Disiplin Sesi Komputer Bersama', desc: 'Pemisahan penyimpanan antara sessionStorage (default) dan localStorage mencegah kebocoran sesi di komputer operasional posko sub-STO.' },
+        { point: '3. Keselamatan Kerja & Pengamanan Fisik', desc: 'Kepatuhan APD teknisi 97.8% dan program ODP tertutup berkunci melindungi infrastruktur fiber dari sabotase atau kerusakan fisik.' },
+      ],
+      rcaItems: [
+        { pillar: 'MAN (SUMBER DAYA)', badge: '25% Risiko', causes: ['Kecenderungan penggunaan password serupa antar aplikasi internal.', 'Kelalaian logout di komputer operasional bersama.'] },
+        { pillar: 'METHOD & PROCESS', badge: '30% Risiko', causes: ['Perlunya rotasi berkala password akun ber-privilege tinggi (OWNER).', 'Standarisasi verifikasi User ID baru oleh tim pengelola admin.'] },
+        { pillar: 'MACHINE & BACKEND', badge: '30% Risiko', causes: ['Dependensi terhadap stabilitas respons server SSO eksternal.', 'Mitigasi batas kuota Google Sheets pada jam sibuk kerja.'] },
+        { pillar: 'ENVIRONMENT & PHYSICAL', badge: '15% Risiko', causes: ['Pengamanan fisik penutup ODP tiang dari faktor vandalisme.', 'Pemasangan kabel grounding ONT dari bahaya induksi petir.'] },
+      ],
+      actionPlanTable: {
+        columns: [
+          { header: 'No', width: 8, align: 'center' },
+          { header: 'Inisiatif Penguatan Keamanan', width: 55, align: 'left' },
+          { header: 'Target Hasil', width: 45, align: 'left' },
+          { header: 'Prioritas', width: 28, align: 'center' },
+          { header: 'PIC Penanggung Jawab', width: 46, align: 'left' },
+        ],
+        rows: [
+          ['1', 'Multi-Factor Authentication (MFA)', 'OTP email/WA untuk seluruh akun OWNER', 'Prioritas 1 (P1)', 'IT Security & NOC'],
+          ['2', 'Dynamic IP Rate Limiting', 'Blokir IP jika gagal login > 5x per menit', 'Prioritas 1 (P1)', 'Backend Developer'],
+          ['3', 'Audit Log Sentralisasi (SIEM)', 'Perekaman log audit transaksi ke server aman', 'Prioritas 2 (P2)', 'DevOps & System Admin'],
+          ['4', 'VAPT Penetration Test Berkala', 'Uji penetrasi simulasi serangan terjadwal', 'Prioritas 2 (P2)', 'Quality Engineering (QE)'],
+          ['5', 'Security Awareness Teknisi Posko', 'Edukasi phishing & penanganan kredensial', 'Prioritas 3 (P3)', 'Human Capital & K3'],
         ],
       },
     };

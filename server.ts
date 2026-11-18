@@ -1,5 +1,6 @@
 import express from 'express';
 import path from 'path';
+import fs from 'fs';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { createServer as createViteServer } from 'vite';
@@ -23,6 +24,17 @@ app.get('/api/health', (req, res) => {
     status: 'ok',
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY'),
   });
+});
+
+// API Unduh Dokumen PDF Audit Keamanan Resmi
+app.get(['/api/download-security-audit-pdf', '/Laporan_Audit_Keamanan_Telkom_Akses.pdf'], (req, res) => {
+  const filePath = path.join(process.cwd(), 'public', 'Laporan_Audit_Keamanan_Telkom_Akses.pdf');
+  if (fs.existsSync(filePath)) {
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'inline; filename="Laporan_Audit_Keamanan_Telkom_Akses.pdf"');
+    return res.sendFile(filePath);
+  }
+  return res.status(404).json({ success: false, message: 'File audit PDF belum digenerate.' });
 });
 
 // API Evaluate Performance Table
