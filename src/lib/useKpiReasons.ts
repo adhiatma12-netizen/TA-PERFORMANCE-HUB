@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { subscribeAccessToken } from './googleAuth';
 import {
   buildKpiReasonKey,
-  fetchKpiReasonsFromSheet,
+  deleteKpiReasonFromLocal,
+  fetchKpiReasonsFromLocal,
+  KPI_REASON_STORAGE_KEY,
   KpiCellContext,
   KpiReasonRecord,
-  saveKpiReasonToSheet,
+  saveKpiReasonToLocal,
+  subscribeLocalReasons,
 } from './kpiReasonService';
 
 export function useKpiReasons(monthTrigger?: string | number) {
@@ -16,12 +18,8 @@ export function useKpiReasons(monthTrigger?: string | number) {
   const reloadReasons = useCallback(async () => {
     setIsLoadingReasons(true);
     try {
-      const res = await fetchKpiReasonsFromSheet();
-      if (res.sheetAvailable || Object.keys(res.byKey).length > 0) {
-        setReasonMap(res.byKey);
-      }
-    } catch {
-      // Keep current map silently if offline
+      const res = await fetchKpiReasonsFromLocal();
+      setReasonMap(res.byKey);
     } finally {
       setIsLoadingReasons(false);
     }
@@ -32,11 +30,21 @@ export function useKpiReasons(monthTrigger?: string | number) {
   }, [reloadReasons, monthTrigger]);
 
   useEffect(() => {
-    return subscribeAccessToken((token) => {
-      if (token) {
+    const unsub = subscribeLocalReasons((byKey) => {
+      setReasonMap({ ...byKey });
+    });
+
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === KPI_REASON_STORAGE_KEY) {
         reloadReasons();
       }
-    });
+    };
+    window.addEventListener('storage', handleStorage);
+
+    return () => {
+      unsub();
+      window.removeEventListener('storage', handleStorage);
+    };
   }, [reloadReasons]);
 
   const getReasonRecord = useCallback(
@@ -62,11 +70,16 @@ export function useKpiReasons(monthTrigger?: string | number) {
 
   const handleSaveReason = useCallback(
     async (ctx: KpiCellContext, reasonText: string) => {
-      const fresh = await saveKpiReasonToSheet(ctx, reasonText);
+      const fresh = await saveKpiReasonToLocal(ctx, reasonText);
       setReasonMap(fresh.byKey);
     },
     []
   );
+
+  const handleDeleteReason = useCallback(async (ctx: KpiCellContext) => {
+    const fresh = await deleteKpiReasonFromLocal(ctx);
+    setReasonMap(fresh.byKey);
+  }, []);
 
   const activeRecord = activeCell ? getReasonRecord(activeCell) : null;
 
@@ -80,5 +93,6 @@ export function useKpiReasons(monthTrigger?: string | number) {
     openReasonModal,
     closeReasonModal,
     handleSaveReason,
+    handleDeleteReason,
   };
 }
