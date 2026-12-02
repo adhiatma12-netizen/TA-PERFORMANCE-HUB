@@ -48,12 +48,14 @@ import {
 } from '../types/kpiWisa';
 import {
   WISA_DATASETS,
-  WISA_INDICATORS,
   WISA_MONTH_OPTIONS,
   WISA_SPREADSHEET_CONFIG,
 } from '../data/kpiWisaDatabase';
 import { fetchKpiWisaData } from '../lib/kpiWisaService';
 import AIEvaluationModal, { AIEvaluationButton } from './AIEvaluationModal';
+import KpiReasonModal from './KpiReasonModal';
+import { useKpiReasons } from '../lib/useKpiReasons';
+import { KpiCellContext } from '../lib/kpiReasonService';
 
 type ChartViewMode = 'unit_comparison' | 'indicator_profile';
 type ChartMetricMode = 'ach' | 'real';
@@ -94,6 +96,15 @@ export default function KpiWisaDashboard() {
   const [isImageModalOpen, setIsImageModalOpen] = useState<boolean>(false);
   const [imageSrcError, setImageSrcError] = useState<boolean>(false);
   const [isAiModalOpen, setIsAiModalOpen] = useState<boolean>(false);
+
+  const {
+    activeCell,
+    activeRecord,
+    getReasonRecord,
+    openReasonModal,
+    closeReasonModal,
+    handleSaveReason,
+  } = useKpiReasons(selectedMonth);
 
   useEffect(() => {
     let mounted = true;
@@ -268,7 +279,7 @@ export default function KpiWisaDashboard() {
       const val = (pair: WisaMetricPair) => (chartMetricMode === 'ach' ? pair.ach : pair.real);
       const focusedSpec =
         selectedIndicatorFocus !== 'KEY_MIX'
-          ? WISA_INDICATORS.find((ind) => ind.code === selectedIndicatorFocus)
+          ? dataset.indicators.find((ind) => ind.code === selectedIndicatorFocus)
           : null;
       const focusedValue = focusedSpec ? val(row[focusedSpec.code]) : row.avgAch;
 
@@ -293,7 +304,7 @@ export default function KpiWisaDashboard() {
   // Interactive Chart 1 (Alternative Mode): All 10 Indicators Profile for active scope (DISTRIC or selected SA)
   const indicatorProfileData = useMemo(() => {
     const prevRow = prevSummaryRow;
-    return WISA_INDICATORS.map((ind) => {
+    return dataset.indicators.map((ind) => {
       const currPair = activeSummaryRow[ind.code];
       const prevPair = prevRow ? prevRow[ind.code] : null;
       return {
@@ -309,7 +320,7 @@ export default function KpiWisaDashboard() {
         baseline: chartMetricMode === 'ach' ? 100 : ind.target,
       };
     });
-  }, [activeSummaryRow, prevSummaryRow, chartMetricMode]);
+  }, [dataset.indicators, activeSummaryRow, prevSummaryRow, chartMetricMode]);
 
   // Interactive Chart 2 Data: Trend Akumulasi ACH DISTRIC All 10 KPI (Sep -> Okt -> Nov)
   const districAllKpiTrend = useMemo(() => {
@@ -323,9 +334,9 @@ export default function KpiWisaDashboard() {
       const ds = WISA_DATASETS[key];
       const districRow = ds.districRow;
       const districTotalAch = Number(
-        WISA_INDICATORS.reduce((sum, ind) => sum + districRow[ind.code].ach, 0).toFixed(2)
+        ds.indicators.reduce((sum, ind) => sum + districRow[ind.code].ach, 0).toFixed(2)
       );
-      const districAvgAch = Number((districTotalAch / WISA_INDICATORS.length).toFixed(2));
+      const districAvgAch = Number((districTotalAch / ds.indicators.length).toFixed(2));
       const saRow =
         selectedSaFilter !== 'ALL'
           ? ds.saRows.find((r) => r.saCode === selectedSaFilter) || null
@@ -398,7 +409,7 @@ export default function KpiWisaDashboard() {
     }[] = [];
 
     scopedStoRows.forEach((sto) => {
-      WISA_INDICATORS.forEach((ind) => {
+      dataset.indicators.forEach((ind) => {
         const pair = sto[ind.code];
         if (pair.ach < 100) {
           issues.push({
@@ -414,7 +425,7 @@ export default function KpiWisaDashboard() {
     });
 
     return issues;
-  }, [scopedStoRows]);
+  }, [scopedStoRows, dataset.indicators]);
 
   const momDeltaAch = prevSummaryRow
     ? Number((activeSummaryRow.avgAch - prevSummaryRow.avgAch).toFixed(2))
@@ -425,7 +436,7 @@ export default function KpiWisaDashboard() {
     const headers = [
       'SEKTOR',
       'SA',
-      ...WISA_INDICATORS.flatMap((ind) => [`${ind.name} REAL`, `${ind.name} ACH`]),
+      ...dataset.indicators.flatMap((ind) => [`${ind.name} REAL`, `${ind.name} ACH`]),
       'AVG REAL',
       'AVG ACH',
       'COMPLY (OUT OF 10)',
@@ -479,34 +490,75 @@ export default function KpiWisaDashboard() {
   const renderMetricCells = (
     pair: WisaMetricPair,
     rowType: 'sto' | 'sa' | 'distric',
-    keyPrefix: string
+    keyPrefix: string,
+    serviceArea: string,
+    sektorLabel: string,
+    indicatorName: string,
+    indicatorCode: string,
+    targetDisplay: string
   ) => {
     const isUnder = pair.ach < 100;
     const isSummary = rowType === 'sa' || rowType === 'distric';
+    const realCtx: KpiCellContext = {
+      sourcePage: 'KPI-WISA',
+      tahun: '2026',
+      bulan: selectedMonth,
+      serviceArea,
+      sektor: sektorLabel,
+      indicatorName: `${indicatorName} (REAL)`,
+      indicatorCode: `${indicatorCode}_real`,
+      valueDisplay: pair.realDisplay,
+      targetDisplay,
+      status: isUnder ? 'TIDAK TERCAPAI' : 'TERCAPAI',
+    };
+    const achCtx: KpiCellContext = {
+      sourcePage: 'KPI-WISA',
+      tahun: '2026',
+      bulan: selectedMonth,
+      serviceArea,
+      sektor: sektorLabel,
+      indicatorName: `${indicatorName} (ACH)`,
+      indicatorCode: `${indicatorCode}_ach`,
+      valueDisplay: pair.achDisplay,
+      targetDisplay: '100%',
+      status: isUnder ? 'TIDAK TERCAPAI' : 'TERCAPAI',
+    };
+    const hasRealReason = Boolean(getReasonRecord(realCtx)?.reason?.trim());
+    const hasAchReason = Boolean(getReasonRecord(achCtx)?.reason?.trim());
 
     return (
       <React.Fragment key={keyPrefix}>
         <td
-          className={`px-2 py-1.5 text-right font-mono tabular-nums text-[11px] border-r border-slate-200 whitespace-nowrap ${
+          onClick={() => openReasonModal(realCtx)}
+          title="Klik untuk lihat / tambah reason KPI"
+          className={`px-2 py-1.5 text-right font-mono tabular-nums text-[11px] border-r border-slate-200 whitespace-nowrap cursor-pointer hover:ring-1 hover:ring-inset hover:ring-slate-400 transition-colors relative ${
             isUnder
-              ? 'bg-rose-50/95 text-rose-800 font-semibold'
+              ? 'bg-rose-50/95 hover:bg-rose-100/90 text-rose-800 font-semibold'
               : isSummary
-              ? 'font-bold text-slate-900'
-              : 'text-slate-700'
+              ? 'font-bold text-slate-900 hover:bg-slate-200/70'
+              : 'text-slate-700 hover:bg-slate-100'
           }`}
         >
           {pair.realDisplay}
+          {hasRealReason && (
+            <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-indigo-500" />
+          )}
         </td>
         <td
-          className={`px-2 py-1.5 text-right font-mono tabular-nums text-[11px] border-r border-slate-200 whitespace-nowrap ${
+          onClick={() => openReasonModal(achCtx)}
+          title="Klik untuk lihat / tambah reason KPI"
+          className={`px-2 py-1.5 text-right font-mono tabular-nums text-[11px] border-r border-slate-200 whitespace-nowrap cursor-pointer hover:ring-1 hover:ring-inset hover:ring-slate-400 transition-colors relative ${
             isUnder
-              ? 'bg-rose-50/95 text-rose-800 font-semibold'
+              ? 'bg-rose-50/95 hover:bg-rose-100/90 text-rose-800 font-semibold'
               : isSummary
-              ? 'font-bold text-slate-900 bg-slate-200/35'
-              : 'text-slate-600 bg-slate-50/50'
+              ? 'font-bold text-slate-900 bg-slate-200/35 hover:bg-slate-200/80'
+              : 'text-slate-600 bg-slate-50/50 hover:bg-slate-200/60'
           }`}
         >
           {pair.achDisplay}
+          {hasAchReason && (
+            <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-indigo-500" />
+          )}
         </td>
       </React.Fragment>
     );
@@ -892,7 +944,7 @@ export default function KpiWisaDashboard() {
                   <option value="KEY_MIX">
                     Multi-Indikator Kunci (Ass. Guar, TTRC 12J, TTIC, TTR FFG)
                   </option>
-                  {WISA_INDICATORS.map((ind) => (
+                  {dataset.indicators.map((ind) => (
                     <option key={ind.code} value={ind.code}>
                       {ind.no}. {ind.name} (Target {ind.targetDisplay})
                     </option>
@@ -981,7 +1033,7 @@ export default function KpiWisaDashboard() {
                     <Bar
                       dataKey="focusedValue"
                       name={`${
-                        WISA_INDICATORS.find((i) => i.code === selectedIndicatorFocus)?.shortName ||
+                        dataset.indicators.find((i) => i.code === selectedIndicatorFocus)?.shortName ||
                         ''
                       } (${chartMetricMode.toUpperCase()} %)`}
                       radius={[6, 6, 0, 0]}
@@ -1505,7 +1557,7 @@ export default function KpiWisaDashboard() {
 
               {/* ROW 2: 10 INDICATOR NAMES */}
               <tr className="text-slate-50 text-[10px] font-semibold text-center">
-                {WISA_INDICATORS.map((ind) => (
+                {dataset.indicators.map((ind) => (
                   <th
                     key={ind.code}
                     colSpan={2}
@@ -1522,7 +1574,7 @@ export default function KpiWisaDashboard() {
 
               {/* ROW 3: TARGET VALUES */}
               <tr className="text-slate-800 text-[11px] font-bold font-mono text-center">
-                {WISA_INDICATORS.map((ind) => (
+                {dataset.indicators.map((ind) => (
                   <th
                     key={`target-${ind.code}`}
                     colSpan={2}
@@ -1535,7 +1587,7 @@ export default function KpiWisaDashboard() {
 
               {/* ROW 4: REAL / ACH SUB-COLUMNS */}
               <tr className="text-slate-600 text-[10px] font-bold text-center">
-                {WISA_INDICATORS.map((ind) => (
+                {dataset.indicators.map((ind) => (
                   <React.Fragment key={`sub-${ind.code}`}>
                     <th className="px-2 py-1 border-r border-b min-w-[64px] bg-slate-100 border-slate-200">
                       REAL
@@ -1630,16 +1682,18 @@ export default function KpiWisaDashboard() {
                       </td>
 
                       {/* 10 Indicators x 2 Columns (REAL, ACH) */}
-                      {renderMetricCells(row.assuranceGuarantee, row.rowType, `${row.id}-1`)}
-                      {renderMetricCells(row.serviceAvailability, row.rowType, `${row.id}-2`)}
-                      {renderMetricCells(row.ttrc3JamDiamond, row.rowType, `${row.id}-3`)}
-                      {renderMetricCells(row.ttrc6JamPlatinum, row.rowType, `${row.id}-4`)}
-                      {renderMetricCells(row.ttrc12JamGold, row.rowType, `${row.id}-5`)}
-                      {renderMetricCells(row.ttrc24JamReg, row.rowType, `${row.id}-6`)}
-                      {renderMetricCells(row.ttrc3JamManja, row.rowType, `${row.id}-7`)}
-                      {renderMetricCells(row.ttic3x24Jam, row.rowType, `${row.id}-8`)}
-                      {renderMetricCells(row.ffgIh, row.rowType, `${row.id}-9`)}
-                      {renderMetricCells(row.ttrFfgIh, row.rowType, `${row.id}-10`)}
+                      {dataset.indicators.map((ind, idx) =>
+                        renderMetricCells(
+                          row[ind.code],
+                          row.rowType,
+                          `${row.id}-${idx + 1}`,
+                          row.serviceArea || row.saCode,
+                          row.sektor || (row.rowType === 'distric' ? 'TOTAL BRANCH' : `SUBTOTAL ${row.saCode}`),
+                          ind.name,
+                          ind.code,
+                          ind.targetDisplay
+                        )
+                      )}
                     </tr>
                   );
                 })
@@ -1763,6 +1817,14 @@ export default function KpiWisaDashboard() {
           AvgAch: `${formatNum(r.avgAch)}%`,
         }))}
         promptNote="Evaluasi performa Assurance & FFM pada KPI-WISA Branch Madiun per Service Area dan STO, identifikasi indikator di bawah target 100%, serta berikan rekomendasi aksi operasional."
+      />
+
+      <KpiReasonModal
+        isOpen={Boolean(activeCell)}
+        cell={activeCell}
+        existingRecord={activeRecord}
+        onClose={closeReasonModal}
+        onSaveReason={handleSaveReason}
       />
     </div>
   );

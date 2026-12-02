@@ -50,6 +50,8 @@ import { rawProvisioningData, ProvisioningRow } from '../data/provisioningStats'
 import { parseCSV } from '../lib/googleSheets';
 import InteractiveCoordinatesMap from './InteractiveCoordinatesMap';
 import AIEvaluationModal, { AIEvaluationButton } from './AIEvaluationModal';
+import KpiReasonModal from './KpiReasonModal';
+import { useKpiReasons } from '../lib/useKpiReasons';
 
 // Maps parsed 2D CSV array to ProvisioningRow model
 export function mapRowsToProvisioning(rows: string[][]): ProvisioningRow[] {
@@ -650,6 +652,15 @@ export default function ProvisioningDashboard({
 
   // Formatting helper
   const formatNum = (val: number) => val.toLocaleString('id-ID');
+
+  const {
+    activeCell: activeReasonCell,
+    activeRecord: activeReasonRecord,
+    getReasonRecord,
+    openReasonModal,
+    closeReasonModal,
+    handleSaveReason,
+  } = useKpiReasons(`${selectedYear}-${selectedBulan}`);
 
   // 2. EXTRACT UNIQUE VALUES FOR FILTERS DYNAMICALLY
   const filterOptions = useMemo(() => {
@@ -3754,25 +3765,103 @@ export default function ProvisioningDashboard({
                     </td>
 
                     {/* Total WO */}
-                    <td className="py-3 px-3 text-center font-mono font-bold bg-red-50/10 text-slate-900 border-r border-slate-100">
-                      {hasData ? formatNum(row.totalWO) : '-'}
-                    </td>
+                    {(() => {
+                      const ctx = {
+                        sourcePage: 'PROVISIONING - Trend Bulanan',
+                        tahun: String(selectedYear),
+                        bulan: row.bulanName.toUpperCase(),
+                        serviceArea: selectedSA === 'All' ? 'SEMUA SA' : selectedSA,
+                        sektor: selectedSektor === 'All' ? 'Semua Sektor' : selectedSektor,
+                        indicatorName: 'Total WO',
+                        indicatorCode: 'total_wo',
+                        valueDisplay: hasData ? formatNum(row.totalWO) : '-',
+                        targetDisplay: '-',
+                        status: 'INFO' as const,
+                      };
+                      const hasReason = hasData && Boolean(getReasonRecord(ctx)?.reason?.trim());
+                      return (
+                        <td
+                          onClick={() => hasData && openReasonModal(ctx)}
+                          title={hasData ? 'Klik untuk lihat / tambah reason KPI' : undefined}
+                          className={`py-3 px-3 text-center font-mono font-bold bg-red-50/10 text-slate-900 border-r border-slate-100 relative ${
+                            hasData ? 'cursor-pointer hover:bg-red-100/40' : ''
+                          }`}
+                        >
+                          {hasData ? formatNum(row.totalWO) : '-'}
+                          {hasReason && (
+                            <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-indigo-500" />
+                          )}
+                        </td>
+                      );
+                    })()}
 
                     {/* Total RE */}
-                    <td className="py-3 px-3 text-center font-mono font-bold bg-emerald-50/10 text-slate-900 border-r border-slate-100">
-                      {hasData ? formatNum(row.totalRE) : '-'}
-                    </td>
+                    {(() => {
+                      const ctx = {
+                        sourcePage: 'PROVISIONING - Trend Bulanan',
+                        tahun: String(selectedYear),
+                        bulan: row.bulanName.toUpperCase(),
+                        serviceArea: selectedSA === 'All' ? 'SEMUA SA' : selectedSA,
+                        sektor: selectedSektor === 'All' ? 'Semua Sektor' : selectedSektor,
+                        indicatorName: 'Total RE',
+                        indicatorCode: 'total_re',
+                        valueDisplay: hasData ? formatNum(row.totalRE) : '-',
+                        targetDisplay: `${formatNum(row.totalWO)} WO`,
+                        status: row.completionRate >= 80 ? ('TERCAPAI' as const) : ('TIDAK TERCAPAI' as const),
+                      };
+                      const hasReason = hasData && Boolean(getReasonRecord(ctx)?.reason?.trim());
+                      return (
+                        <td
+                          onClick={() => hasData && openReasonModal(ctx)}
+                          title={hasData ? 'Klik untuk lihat / tambah reason KPI' : undefined}
+                          className={`py-3 px-3 text-center font-mono font-bold bg-emerald-50/10 text-slate-900 border-r border-slate-100 relative ${
+                            hasData ? 'cursor-pointer hover:bg-emerald-100/40' : ''
+                          }`}
+                        >
+                          {hasData ? formatNum(row.totalRE) : '-'}
+                          {hasReason && (
+                            <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-indigo-500" />
+                          )}
+                        </td>
+                      );
+                    })()}
 
                     {/* Completion Rate */}
-                    <td className="py-3 px-3 text-center font-bold border-r border-slate-100">
-                      {hasData ? (
-                        <span className={`px-2.5 py-1 rounded-full text-[10.5px] ${
-                          row.completionRate >= 80 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                        }`}>
-                          {row.completionRate}%
-                        </span>
-                      ) : '-'}
-                    </td>
+                    {(() => {
+                      const ctx = {
+                        sourcePage: 'PROVISIONING - Trend Bulanan',
+                        tahun: String(selectedYear),
+                        bulan: row.bulanName.toUpperCase(),
+                        serviceArea: selectedSA === 'All' ? 'SEMUA SA' : selectedSA,
+                        sektor: selectedSektor === 'All' ? 'Semua Sektor' : selectedSektor,
+                        indicatorName: 'Success Rate',
+                        indicatorCode: 'success_rate',
+                        valueDisplay: hasData ? `${row.completionRate}%` : '-',
+                        targetDisplay: '80%',
+                        status: row.completionRate >= 80 ? ('TERCAPAI' as const) : ('TIDAK TERCAPAI' as const),
+                      };
+                      const hasReason = hasData && Boolean(getReasonRecord(ctx)?.reason?.trim());
+                      return (
+                        <td
+                          onClick={() => hasData && openReasonModal(ctx)}
+                          title={hasData ? 'Klik untuk lihat / tambah reason KPI' : undefined}
+                          className={`py-3 px-3 text-center font-bold border-r border-slate-100 relative ${
+                            hasData ? 'cursor-pointer hover:bg-indigo-50/60' : ''
+                          }`}
+                        >
+                          {hasData ? (
+                            <span className={`px-2.5 py-1 rounded-full text-[10.5px] ${
+                              row.completionRate >= 80 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                            }`}>
+                              {row.completionRate}%
+                            </span>
+                          ) : '-'}
+                          {hasReason && (
+                            <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-indigo-500" />
+                          )}
+                        </td>
+                      );
+                    })()}
 
                     {/* Detail Statuses (Column I) with clickable COMPWORK, CANCLWORK & WORKFAIL cells */}
                     {allUniqueStatuses.map((status) => {
@@ -3780,13 +3869,39 @@ export default function ProvisioningDashboard({
                       const isCompwork = status.toUpperCase() === 'COMPWORK';
                       const isCanclwork = status.toUpperCase() === 'CANCLWORK';
                       const isWorkfail = status.toUpperCase() === 'WORKFAIL';
+                      const statusCtx = {
+                        sourcePage: 'PROVISIONING - Trend Bulanan',
+                        tahun: String(selectedYear),
+                        bulan: row.bulanName.toUpperCase(),
+                        serviceArea: selectedSA === 'All' ? 'SEMUA SA' : selectedSA,
+                        sektor: selectedSektor === 'All' ? 'Semua Sektor' : selectedSektor,
+                        indicatorName: `Status ${status || 'BLANK'}`,
+                        indicatorCode: `status_${(status || 'BLANK').toLowerCase()}`,
+                        valueDisplay: count > 0 ? formatNum(count) : '0',
+                        targetDisplay: '-',
+                        status: 'INFO' as const,
+                      };
+                      const hasStatusReason =
+                        !isCompwork &&
+                        !isCanclwork &&
+                        !isWorkfail &&
+                        count > 0 &&
+                        Boolean(getReasonRecord(statusCtx)?.reason?.trim());
                       return (
                         <td 
                           key={status} 
-                          className={`py-3 px-3 text-center font-mono text-[11px] border-r border-slate-100 ${
+                          onClick={() => {
+                            if (!isCompwork && !isCanclwork && !isWorkfail && count > 0) {
+                              openReasonModal(statusCtx);
+                            }
+                          }}
+                          title={!isCompwork && !isCanclwork && !isWorkfail && count > 0 ? 'Klik untuk lihat / tambah reason KPI' : undefined}
+                          className={`py-3 px-3 text-center font-mono text-[11px] border-r border-slate-100 relative ${
                             isCompwork ? 'bg-emerald-50/20' : (isCanclwork || isWorkfail) ? 'bg-rose-50/20' : ''
                           } ${
                             count > 0 ? 'font-bold text-slate-800' : 'text-slate-300'
+                          } ${
+                            !isCompwork && !isCanclwork && !isWorkfail && count > 0 ? 'cursor-pointer hover:bg-slate-200/60' : ''
                           }`}
                         >
                           {isCompwork && count > 0 ? (
@@ -3825,6 +3940,9 @@ export default function ProvisioningDashboard({
                           ) : (
                             count > 0 ? formatNum(count) : '-'
                           )}
+                          {hasStatusReason && (
+                            <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-indigo-500" />
+                          )}
                         </td>
                       );
                     })}
@@ -3838,13 +3956,64 @@ export default function ProvisioningDashboard({
                 <td className="py-3.5 px-4 sticky left-0 bg-slate-900 z-10 font-black border-r border-slate-800">
                   TOTAL AKUMULASI
                 </td>
-                <td className="py-3.5 px-3 text-center font-mono font-black border-r border-slate-800 text-red-400">
+                <td
+                  onClick={() =>
+                    openReasonModal({
+                      sourcePage: 'PROVISIONING - Trend Bulanan',
+                      tahun: String(selectedYear),
+                      bulan: selectedBulan === 'All' ? 'SEMUA BULAN' : INDONESIAN_MONTHS[Number(selectedBulan) - 1].toUpperCase(),
+                      serviceArea: selectedSA === 'All' ? 'SEMUA SA' : selectedSA,
+                      sektor: selectedSektor === 'All' ? 'Semua Sektor' : selectedSektor,
+                      indicatorName: 'Total Akumulasi WO',
+                      indicatorCode: 'total_akumulasi_wo',
+                      valueDisplay: formatNum(yearSummary.totalWO),
+                      targetDisplay: '-',
+                      status: 'INFO',
+                    })
+                  }
+                  title="Klik untuk lihat / tambah reason KPI"
+                  className="py-3.5 px-3 text-center font-mono font-black border-r border-slate-800 text-red-400 cursor-pointer hover:bg-slate-800"
+                >
                   {formatNum(yearSummary.totalWO)}
                 </td>
-                <td className="py-3.5 px-3 text-center font-mono font-black border-r border-slate-800 text-emerald-400">
+                <td
+                  onClick={() =>
+                    openReasonModal({
+                      sourcePage: 'PROVISIONING - Trend Bulanan',
+                      tahun: String(selectedYear),
+                      bulan: selectedBulan === 'All' ? 'SEMUA BULAN' : INDONESIAN_MONTHS[Number(selectedBulan) - 1].toUpperCase(),
+                      serviceArea: selectedSA === 'All' ? 'SEMUA SA' : selectedSA,
+                      sektor: selectedSektor === 'All' ? 'Semua Sektor' : selectedSektor,
+                      indicatorName: 'Total Akumulasi RE',
+                      indicatorCode: 'total_akumulasi_re',
+                      valueDisplay: formatNum(yearSummary.totalRE),
+                      targetDisplay: `${formatNum(yearSummary.totalWO)} WO`,
+                      status: yearSummary.completionRate >= 80 ? 'TERCAPAI' : 'TIDAK TERCAPAI',
+                    })
+                  }
+                  title="Klik untuk lihat / tambah reason KPI"
+                  className="py-3.5 px-3 text-center font-mono font-black border-r border-slate-800 text-emerald-400 cursor-pointer hover:bg-slate-800"
+                >
                   {formatNum(yearSummary.totalRE)}
                 </td>
-                <td className="py-3.5 px-3 text-center font-black border-r border-slate-800 text-indigo-400">
+                <td
+                  onClick={() =>
+                    openReasonModal({
+                      sourcePage: 'PROVISIONING - Trend Bulanan',
+                      tahun: String(selectedYear),
+                      bulan: selectedBulan === 'All' ? 'SEMUA BULAN' : INDONESIAN_MONTHS[Number(selectedBulan) - 1].toUpperCase(),
+                      serviceArea: selectedSA === 'All' ? 'SEMUA SA' : selectedSA,
+                      sektor: selectedSektor === 'All' ? 'Semua Sektor' : selectedSektor,
+                      indicatorName: 'Success Rate Akumulasi',
+                      indicatorCode: 'total_akumulasi_success_rate',
+                      valueDisplay: `${yearSummary.completionRate}%`,
+                      targetDisplay: '80%',
+                      status: yearSummary.completionRate >= 80 ? 'TERCAPAI' : 'TIDAK TERCAPAI',
+                    })
+                  }
+                  title="Klik untuk lihat / tambah reason KPI"
+                  className="py-3.5 px-3 text-center font-black border-r border-slate-800 text-indigo-400 cursor-pointer hover:bg-slate-800"
+                >
                   {yearSummary.completionRate}%
                 </td>
                 {allUniqueStatuses.map((status) => {
@@ -3854,9 +4023,29 @@ export default function ProvisioningDashboard({
                   const isCanclwork = status.toUpperCase() === 'CANCLWORK';
                   const isWorkfail = status.toUpperCase() === 'WORKFAIL';
                   return (
-                    <td key={status} className={`py-3.5 px-3 text-center font-mono font-black border-r border-slate-800 ${
-                      isCompwork ? 'bg-emerald-950 text-emerald-400' : (isCanclwork || isWorkfail) ? 'bg-rose-950 text-rose-400' : 'text-slate-300'
-                    }`}>
+                    <td
+                      key={status}
+                      onClick={() => {
+                        if (!isCompwork && !isCanclwork && !isWorkfail && totalCount > 0) {
+                          openReasonModal({
+                            sourcePage: 'PROVISIONING - Trend Bulanan',
+                            tahun: String(selectedYear),
+                            bulan: selectedBulan === 'All' ? 'SEMUA BULAN' : INDONESIAN_MONTHS[Number(selectedBulan) - 1].toUpperCase(),
+                            serviceArea: selectedSA === 'All' ? 'SEMUA SA' : selectedSA,
+                            sektor: selectedSektor === 'All' ? 'Semua Sektor' : selectedSektor,
+                            indicatorName: `Total Akumulasi ${status || 'BLANK'}`,
+                            indicatorCode: `total_status_${(status || 'BLANK').toLowerCase()}`,
+                            valueDisplay: formatNum(totalCount),
+                            targetDisplay: '-',
+                            status: 'INFO',
+                          });
+                        }
+                      }}
+                      title={!isCompwork && !isCanclwork && !isWorkfail && totalCount > 0 ? 'Klik untuk lihat / tambah reason KPI' : undefined}
+                      className={`py-3.5 px-3 text-center font-mono font-black border-r border-slate-800 ${
+                        isCompwork ? 'bg-emerald-950 text-emerald-400' : (isCanclwork || isWorkfail) ? 'bg-rose-950 text-rose-400' : 'text-slate-300'
+                      } ${!isCompwork && !isCanclwork && !isWorkfail && totalCount > 0 ? 'cursor-pointer hover:bg-slate-800' : ''}`}
+                    >
                       {isCompwork && totalCount > 0 ? (
                         <button
                           onClick={() => {
@@ -3929,6 +4118,14 @@ export default function ProvisioningDashboard({
         summaryMetrics={aiModalState.summaryMetrics}
         sampleRows={aiModalState.sampleRows}
         promptNote={aiModalState.promptNote}
+      />
+
+      <KpiReasonModal
+        isOpen={Boolean(activeReasonCell)}
+        cell={activeReasonCell}
+        existingRecord={activeReasonRecord}
+        onClose={closeReasonModal}
+        onSaveReason={handleSaveReason}
       />
     </div>
   );

@@ -16,6 +16,8 @@ import {
 import { KpiIoanDataset } from '../types/kpiIoan';
 import { fetchKpiIoanSpreadsheetData, SpreadsheetIoanFetchResult } from '../lib/kpiIoanService';
 import { INITIAL_KPI_IOAN_DATASET, SPREADSHEET_IOAN_CONFIG } from '../data/kpiIoanDatabase';
+import KpiReasonModal from './KpiReasonModal';
+import { useKpiReasons } from '../lib/useKpiReasons';
 
 export default function KpiIoanDashboard() {
   const [dataset, setDataset] = useState<KpiIoanDataset>(INITIAL_KPI_IOAN_DATASET);
@@ -25,6 +27,14 @@ export default function KpiIoanDashboard() {
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACHIEVED' | 'UNDER'>('ALL');
   const [activeTab, setActiveTab] = useState<'indikator' | 'sektor'>('indikator');
+
+  const {
+    activeCell,
+    activeRecord,
+    openReasonModal,
+    closeReasonModal,
+    handleSaveReason,
+  } = useKpiReasons(dataset.title);
 
   const loadData = async () => {
     setIsLoading(true);
@@ -287,10 +297,44 @@ export default function KpiIoanDashboard() {
                     <td className="py-3 px-3 text-center font-bold text-slate-800">
                       {item.target}
                     </td>
-                    <td className="py-3 px-3 text-center font-bold text-slate-900">
+                    <td
+                      onClick={() =>
+                        openReasonModal({
+                          sourcePage: 'KPI IOAN - Indikator',
+                          tahun: '2026',
+                          bulan: 'AGUSTUS',
+                          serviceArea: 'BRANCH',
+                          sektor: 'BRANCH MADIUN',
+                          indicatorName: item.indikator,
+                          indicatorCode: `ioan_${item.no}_real`,
+                          valueDisplay: item.realisasi,
+                          targetDisplay: item.target,
+                          status: item.status === 'ACHIEVED' ? 'TERCAPAI' : 'TIDAK TERCAPAI',
+                        })
+                      }
+                      title="Klik untuk lihat / tambah reason KPI"
+                      className="py-3 px-3 text-center font-bold text-slate-900 cursor-pointer hover:bg-slate-100"
+                    >
                       {item.realisasi}
                     </td>
-                    <td className="py-3 px-4">
+                    <td
+                      onClick={() =>
+                        openReasonModal({
+                          sourcePage: 'KPI IOAN - Indikator',
+                          tahun: '2026',
+                          bulan: 'AGUSTUS',
+                          serviceArea: 'BRANCH',
+                          sektor: 'BRANCH MADIUN',
+                          indicatorName: `${item.indikator} (Achv)`,
+                          indicatorCode: `ioan_${item.no}_achv`,
+                          valueDisplay: item.achv,
+                          targetDisplay: '100%',
+                          status: item.achvValue >= 100 ? 'TERCAPAI' : 'TIDAK TERCAPAI',
+                        })
+                      }
+                      title="Klik untuk lihat / tambah reason KPI"
+                      className="py-3 px-4 cursor-pointer hover:bg-slate-100"
+                    >
                       <div className="flex items-center justify-between text-2xs font-black mb-1">
                         <span className={item.achvValue >= 100 ? 'text-emerald-600' : 'text-rose-600'}>
                           {item.achv}
@@ -390,25 +434,144 @@ export default function KpiIoanDashboard() {
                     <td className="py-3 px-4 font-black text-slate-900">
                       {s.sektor}
                     </td>
-                    <td className="py-3 px-3 text-center font-black text-emerald-600 text-sm">
+                    <td
+                      onClick={() =>
+                        openReasonModal({
+                          sourcePage: 'KPI IOAN - Sektor',
+                          tahun: '2026',
+                          bulan: 'AGUSTUS',
+                          serviceArea: s.serviceArea,
+                          sektor: s.sektor,
+                          indicatorName: 'Score IOAN',
+                          indicatorCode: 'score_ioan',
+                          valueDisplay: `${s.score}%`,
+                          targetDisplay: '100%',
+                          status: s.score >= 95 ? 'TERCAPAI' : 'TIDAK TERCAPAI',
+                        })
+                      }
+                      title="Klik untuk lihat / tambah reason KPI"
+                      className="py-3 px-3 text-center font-black text-emerald-600 text-sm cursor-pointer hover:bg-slate-100"
+                    >
                       {s.score}%
                     </td>
-                    <td className="py-3 px-3 text-center font-semibold text-slate-700">
+                    <td
+                      onClick={() =>
+                        openReasonModal({
+                          sourcePage: 'KPI IOAN - Sektor',
+                          tahun: '2026',
+                          bulan: 'AGUSTUS',
+                          serviceArea: s.serviceArea,
+                          sektor: s.sektor,
+                          indicatorName: 'Gamas 4H',
+                          indicatorCode: 'ttrComplyGamas4H',
+                          valueDisplay: `${s.ttrComplyGamas4H}%`,
+                          targetDisplay: '100%',
+                          status: s.ttrComplyGamas4H >= 95 ? 'TERCAPAI' : 'TIDAK TERCAPAI',
+                        })
+                      }
+                      title="Klik untuk lihat / tambah reason KPI"
+                      className="py-3 px-3 text-center font-semibold text-slate-700 cursor-pointer hover:bg-slate-100"
+                    >
                       {s.ttrComplyGamas4H}%
                     </td>
-                    <td className="py-3 px-3 text-center font-semibold text-slate-700">
+                    <td
+                      onClick={() =>
+                        openReasonModal({
+                          sourcePage: 'KPI IOAN - Sektor',
+                          tahun: '2026',
+                          bulan: 'AGUSTUS',
+                          serviceArea: s.serviceArea,
+                          sektor: s.sektor,
+                          indicatorName: 'Feeder 10H',
+                          indicatorCode: 'ttrComplyFeeder10H',
+                          valueDisplay: `${s.ttrComplyFeeder10H}%`,
+                          targetDisplay: '100%',
+                          status: s.ttrComplyFeeder10H >= 95 ? 'TERCAPAI' : 'TIDAK TERCAPAI',
+                        })
+                      }
+                      title="Klik untuk lihat / tambah reason KPI"
+                      className="py-3 px-3 text-center font-semibold text-slate-700 cursor-pointer hover:bg-slate-100"
+                    >
                       {s.ttrComplyFeeder10H}%
                     </td>
-                    <td className="py-3 px-3 text-center font-semibold text-slate-700">
+                    <td
+                      onClick={() =>
+                        openReasonModal({
+                          sourcePage: 'KPI IOAN - Sektor',
+                          tahun: '2026',
+                          bulan: 'AGUSTUS',
+                          serviceArea: s.serviceArea,
+                          sektor: s.sektor,
+                          indicatorName: 'ODP 3H',
+                          indicatorCode: 'ttrComplyOdp3H',
+                          valueDisplay: `${s.ttrComplyOdp3H}%`,
+                          targetDisplay: '100%',
+                          status: s.ttrComplyOdp3H >= 95 ? 'TERCAPAI' : 'TIDAK TERCAPAI',
+                        })
+                      }
+                      title="Klik untuk lihat / tambah reason KPI"
+                      className="py-3 px-3 text-center font-semibold text-slate-700 cursor-pointer hover:bg-slate-100"
+                    >
                       {s.ttrComplyOdp3H}%
                     </td>
-                    <td className="py-3 px-3 text-center font-semibold text-slate-700">
+                    <td
+                      onClick={() =>
+                        openReasonModal({
+                          sourcePage: 'KPI IOAN - Sektor',
+                          tahun: '2026',
+                          bulan: 'AGUSTUS',
+                          serviceArea: s.serviceArea,
+                          sektor: s.sektor,
+                          indicatorName: 'TTR 36H',
+                          indicatorCode: 'ttrCompliance36H',
+                          valueDisplay: `${s.ttrCompliance36H}%`,
+                          targetDisplay: '100%',
+                          status: s.ttrCompliance36H >= 95 ? 'TERCAPAI' : 'TIDAK TERCAPAI',
+                        })
+                      }
+                      title="Klik untuk lihat / tambah reason KPI"
+                      className="py-3 px-3 text-center font-semibold text-slate-700 cursor-pointer hover:bg-slate-100"
+                    >
                       {s.ttrCompliance36H}%
                     </td>
-                    <td className="py-3 px-3 text-center font-semibold text-slate-700">
+                    <td
+                      onClick={() =>
+                        openReasonModal({
+                          sourcePage: 'KPI IOAN - Sektor',
+                          tahun: '2026',
+                          bulan: 'AGUSTUS',
+                          serviceArea: s.serviceArea,
+                          sektor: s.sektor,
+                          indicatorName: 'Availability',
+                          indicatorCode: 'serviceAvailability',
+                          valueDisplay: `${s.serviceAvailability}%`,
+                          targetDisplay: '100%',
+                          status: s.serviceAvailability >= 98 ? 'TERCAPAI' : 'TIDAK TERCAPAI',
+                        })
+                      }
+                      title="Klik untuk lihat / tambah reason KPI"
+                      className="py-3 px-3 text-center font-semibold text-slate-700 cursor-pointer hover:bg-slate-100"
+                    >
                       {s.serviceAvailability}%
                     </td>
-                    <td className="py-3 px-3 text-center font-semibold text-slate-700">
+                    <td
+                      onClick={() =>
+                        openReasonModal({
+                          sourcePage: 'KPI IOAN - Sektor',
+                          tahun: '2026',
+                          bulan: 'AGUSTUS',
+                          serviceArea: s.serviceArea,
+                          sektor: s.sektor,
+                          indicatorName: 'Asgar',
+                          indicatorCode: 'asgar',
+                          valueDisplay: `${s.asgar}%`,
+                          targetDisplay: '95%',
+                          status: s.asgar >= 95 ? 'TERCAPAI' : 'TIDAK TERCAPAI',
+                        })
+                      }
+                      title="Klik untuk lihat / tambah reason KPI"
+                      className="py-3 px-3 text-center font-semibold text-slate-700 cursor-pointer hover:bg-slate-100"
+                    >
                       {s.asgar}%
                     </td>
                     <td className="py-3 px-3 text-center">
@@ -427,6 +590,14 @@ export default function KpiIoanDashboard() {
           </div>
         </div>
       )}
+
+      <KpiReasonModal
+        isOpen={Boolean(activeCell)}
+        cell={activeCell}
+        existingRecord={activeRecord}
+        onClose={closeReasonModal}
+        onSaveReason={handleSaveReason}
+      />
     </div>
   );
 }

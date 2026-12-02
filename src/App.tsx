@@ -1191,7 +1191,7 @@ export default function App() {
                       }`}
                     >
                       <Table className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'qe' && qeSubTab === 'detail' ? 'text-red-600' : 'text-slate-400'}`} />
-                      <span className="truncate text-[11px] leading-tight">{t('subQeDetail', 'Detail Transaksi & Rekap')}</span>
+                      <span className="truncate text-[11px] leading-tight">{t('subQeDetail', 'Status BAST')}</span>
                     </button>
                   </div>
                 )}
@@ -1508,7 +1508,7 @@ export default function App() {
                     : assuranceSubTab === 'kpi_wisa'
                     ? t('stageAssuranceKpiWisa', '📊 Performansi Assurance - KPI-WISA')
                     : assuranceSubTab === 'ticket_perf'
-                    ? t('stageAssuranceTicketPerf', '🛠️ Ringkasan & Agregasi Tiket')
+                    ? t('stageAssuranceTicketPerf', '📊 Performansi Tiket — PERF SEKTOR (ASGAR)')
                     : assuranceSubTab === 'operations'
                     ? t('stageAssuranceOperations', '🛠️ Evaluasi Solusi Tiket')
                     : assuranceSubTab === 'ticket_logs'
@@ -1518,28 +1518,18 @@ export default function App() {
                     : t('stageAssuranceKpiAssurance', '🏆 Performansi Assurance - KPI IMBAL JASA')
                 )}
                 {activeTab === 'provisioning' && t('stageProvisioning', '📦 Performansi Provisioning')}
-                {activeTab === 'qe' && t('stageQe', '🛡️ Evaluasi QE Service Area')}
+                {activeTab === 'qe' && (
+                  qeSubTab === 'detail'
+                    ? t('stageQeBast', '📋 Status BAST — Potensi Revenue QE Branch Madiun')
+                    : t('stageQe', '🛡️ Evaluasi QE Service Area')
+                )}
                 {activeTab === 'technician' && t('stageTechnician', '👷 Produktivitas, Rating & Leaderboard Teknisi Lapangan')}
-                {activeTab === 'ado' && t('stageAdo', '🗺️ ADO Branch Madiun — Peta Sektor, Teknisi & Battle Map Kompetitor')}
                 {activeTab === 'kelola-data' && t('stageKelolaData', '🗄️ Kelola Data, Link Spreadsheet & All Indikator Data')}
               </span>
             </h2>
           </div>
           
           <div className="mt-4 md:mt-0 flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500">
-            <a
-              href="/Laporan_Audit_Keamanan_Telkom_Akses.pdf"
-              download="Laporan_Audit_Keamanan_Telkom_Akses.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center space-x-1.5 px-3 py-1 text-xs font-bold rounded-md transition-all border shadow-xs cursor-pointer bg-slate-900 hover:bg-slate-800 text-amber-400 border-slate-800 active:scale-95"
-              title="Unduh Resmi Dokumen PDF Laporan Audit Keamanan Sistem & VAPT"
-              id="btn-download-security-audit-pdf"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Audit Security (PDF)</span>
-            </a>
-
             <button
               onClick={() => setShowPdfModal(true)}
               className="inline-flex items-center space-x-1.5 px-3 py-1 text-xs font-bold rounded-md transition-all border shadow-xs cursor-pointer bg-red-600 hover:bg-red-700 text-white border-red-600 active:scale-95"

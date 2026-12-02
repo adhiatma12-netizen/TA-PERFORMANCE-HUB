@@ -58,6 +58,9 @@ import {
 } from '../data/kpiPiLatenDatabase';
 import { fetchKpiPiLatenData } from '../lib/kpiPiLatenService';
 import AIEvaluationModal, { AIEvaluationButton } from './AIEvaluationModal';
+import KpiReasonModal from './KpiReasonModal';
+import { useKpiReasons } from '../lib/useKpiReasons';
+import { KpiCellContext } from '../lib/kpiReasonService';
 
 type PiLatenSubMenu = 'matrix' | 'evaluasi_sa' | 'evaluasi_sektor' | 'trend_bulanan';
 
@@ -104,6 +107,15 @@ export default function KpiPiLatenDashboard() {
   const [isImageModalOpen, setIsImageModalOpen] = useState<boolean>(false);
   const [imageSrcError, setImageSrcError] = useState<boolean>(false);
   const [isAiModalOpen, setIsAiModalOpen] = useState<boolean>(false);
+
+  const {
+    activeCell,
+    activeRecord,
+    getReasonRecord,
+    openReasonModal,
+    closeReasonModal,
+    handleSaveReason,
+  } = useKpiReasons(selectedMonth);
 
   useEffect(() => {
     let mounted = true;
@@ -523,31 +535,77 @@ export default function KpiPiLatenDashboard() {
   };
 
   // Helper to render Real & Ach cells with soft professional conditional coloring
-  const renderMetricCells = (pair: PiLatenMetricPair, isSaOrDistric: boolean, keyPrefix: string) => {
+  const renderMetricCells = (
+    pair: PiLatenMetricPair,
+    isSaOrDistric: boolean,
+    keyPrefix: string,
+    serviceArea: string,
+    sektorLabel: string,
+    indicatorName: string,
+    indicatorCode: string,
+    targetDisplay: string
+  ) => {
     const isUnder = pair.ach < 100;
+    const realCtx: KpiCellContext = {
+      sourcePage: 'KPI PI LATEN',
+      tahun: '2026',
+      bulan: selectedMonth,
+      serviceArea,
+      sektor: sektorLabel,
+      indicatorName: `${indicatorName} (REAL)`,
+      indicatorCode: `${indicatorCode}_real`,
+      valueDisplay: pair.realDisplay,
+      targetDisplay,
+      status: isUnder ? 'TIDAK TERCAPAI' : 'TERCAPAI',
+    };
+    const achCtx: KpiCellContext = {
+      sourcePage: 'KPI PI LATEN',
+      tahun: '2026',
+      bulan: selectedMonth,
+      serviceArea,
+      sektor: sektorLabel,
+      indicatorName: `${indicatorName} (ACH)`,
+      indicatorCode: `${indicatorCode}_ach`,
+      valueDisplay: pair.achDisplay,
+      targetDisplay: '100%',
+      status: isUnder ? 'TIDAK TERCAPAI' : 'TERCAPAI',
+    };
+    const hasRealReason = Boolean(getReasonRecord(realCtx)?.reason?.trim());
+    const hasAchReason = Boolean(getReasonRecord(achCtx)?.reason?.trim());
+
     return (
       <React.Fragment key={keyPrefix}>
         <td
-          className={`px-2 py-1.5 text-right font-mono tabular-nums text-[11px] border-r border-slate-200 whitespace-nowrap ${
+          onClick={() => openReasonModal(realCtx)}
+          title="Klik untuk lihat / tambah reason KPI"
+          className={`px-2 py-1.5 text-right font-mono tabular-nums text-[11px] border-r border-slate-200 whitespace-nowrap cursor-pointer hover:ring-1 hover:ring-inset hover:ring-slate-400 transition-colors relative ${
             isUnder
-              ? 'bg-rose-50/95 text-rose-800 font-semibold'
+              ? 'bg-rose-50/95 hover:bg-rose-100/90 text-rose-800 font-semibold'
               : isSaOrDistric
-              ? 'font-bold text-slate-900'
-              : 'text-slate-700'
+              ? 'font-bold text-slate-900 hover:bg-slate-200/70'
+              : 'text-slate-700 hover:bg-slate-100'
           }`}
         >
           {pair.realDisplay}
+          {hasRealReason && (
+            <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-indigo-500" />
+          )}
         </td>
         <td
-          className={`px-2 py-1.5 text-right font-mono tabular-nums text-[11px] border-r border-slate-200 whitespace-nowrap ${
+          onClick={() => openReasonModal(achCtx)}
+          title="Klik untuk lihat / tambah reason KPI"
+          className={`px-2 py-1.5 text-right font-mono tabular-nums text-[11px] border-r border-slate-200 whitespace-nowrap cursor-pointer hover:ring-1 hover:ring-inset hover:ring-slate-400 transition-colors relative ${
             isUnder
-              ? 'bg-rose-50/95 text-rose-800 font-semibold'
+              ? 'bg-rose-50/95 hover:bg-rose-100/90 text-rose-800 font-semibold'
               : isSaOrDistric
-              ? 'font-bold text-slate-900 bg-slate-200/40'
-              : 'text-slate-600 bg-slate-50/60'
+              ? 'font-bold text-slate-900 bg-slate-200/40 hover:bg-slate-200/80'
+              : 'text-slate-600 bg-slate-50/60 hover:bg-slate-200/60'
           }`}
         >
           {pair.achDisplay}
+          {hasAchReason && (
+            <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-indigo-500" />
+          )}
         </td>
       </React.Fragment>
     );
@@ -1190,21 +1248,38 @@ export default function KpiPiLatenDashboard() {
                         </td>
 
                         {/* 12 Indicators x 2 Columns (REAL, ACH) */}
-                        {renderMetricCells(row.assuranceGuaranteeHsi, isSaOrDistric, `${row.id}-1`)}
-                        {renderMetricCells(row.minStockNteEbis, isSaOrDistric, `${row.id}-2`)}
-                        {renderMetricCells(row.underspecDatin, isSaOrDistric, `${row.id}-3`)}
-                        {renderMetricCells(row.ttrK3Datin72h, isSaOrDistric, `${row.id}-4`)}
-                        {renderMetricCells(row.ttdWifi, isSaOrDistric, `${row.id}-5`)}
-                        {renderMetricCells(row.mttriPremium, isSaOrDistric, `${row.id}-6`)}
-                        {renderMetricCells(row.mttriCritical, isSaOrDistric, `${row.id}-7`)}
-                        {renderMetricCells(row.latencyRanToCore, isSaOrDistric, `${row.id}-8`)}
-                        {renderMetricCells(row.ttrComply36h, isSaOrDistric, `${row.id}-9`)}
-                        {renderMetricCells(row.ttiCompliance, isSaOrDistric, `${row.id}-10`)}
-                        {renderMetricCells(row.ttrFfgCompliance, isSaOrDistric, `${row.id}-11`)}
-                        {renderMetricCells(row.psReRatio, isSaOrDistric, `${row.id}-12`)}
+                        {PI_LATEN_INDICATORS.map((ind, idx) =>
+                          renderMetricCells(
+                            row[ind.code],
+                            isSaOrDistric,
+                            `${row.id}-${idx + 1}`,
+                            row.serviceArea || row.saCode,
+                            isDistric ? 'TOTAL BRANCH' : isSa ? `SUBTOTAL SA ${row.saCode}` : `${row.sektor} (${row.saCode})`,
+                            ind.name,
+                            ind.code,
+                            ind.targetDisplay
+                          )
+                        )}
 
                         {/* Col 27: STAR */}
-                        <td className="px-2.5 py-1.5 text-center font-mono tabular-nums text-xs font-bold border-r border-slate-200 text-slate-800">
+                        <td
+                          onClick={() =>
+                            openReasonModal({
+                              sourcePage: 'KPI PI LATEN',
+                              tahun: '2026',
+                              bulan: selectedMonth,
+                              serviceArea: row.serviceArea || row.saCode,
+                              sektor: isDistric ? 'TOTAL BRANCH' : isSa ? `SUBTOTAL SA ${row.saCode}` : `${row.sektor} (${row.saCode})`,
+                              indicatorName: 'STAR PI LATEN',
+                              indicatorCode: 'star',
+                              valueDisplay: `${row.star}`,
+                              targetDisplay: '12',
+                              status: row.star >= 12 ? 'TERCAPAI' : 'TIDAK TERCAPAI',
+                            })
+                          }
+                          title="Klik untuk lihat / tambah reason KPI"
+                          className="px-2.5 py-1.5 text-center font-mono tabular-nums text-xs font-bold border-r border-slate-200 text-slate-800 cursor-pointer hover:bg-slate-200/60"
+                        >
                           {row.star}
                         </td>
 
@@ -1435,28 +1510,88 @@ export default function KpiPiLatenDashboard() {
                                 <td className="py-1.5 pr-2 font-sans text-slate-700">{sto.sektor}</td>
                                 <td className="py-1.5 px-2 font-bold text-slate-900">{sto.saCode}</td>
                                 <td
-                                  className={`py-1.5 px-2 text-right ${
+                                  onClick={() =>
+                                    openReasonModal({
+                                      sourcePage: 'KPI PI LATEN - Evaluasi SA',
+                                      tahun: '2026',
+                                      bulan: selectedMonth,
+                                      serviceArea: sto.serviceArea,
+                                      sektor: `${sto.sektor} (${sto.saCode})`,
+                                      indicatorName: 'TTR Comply 36H',
+                                      indicatorCode: 'ttrComply36h',
+                                      valueDisplay: sto.ttrComply36h.realDisplay,
+                                      targetDisplay: 'Target 36H',
+                                      status: sto.ttrComply36h.ach < 100 ? 'TIDAK TERCAPAI' : 'TERCAPAI',
+                                    })
+                                  }
+                                  title="Klik untuk lihat / tambah reason KPI"
+                                  className={`py-1.5 px-2 text-right cursor-pointer hover:bg-slate-100 ${
                                     sto.ttrComply36h.ach < 100 ? 'text-rose-600 font-bold' : 'text-slate-700'
                                   }`}
                                 >
                                   {sto.ttrComply36h.realDisplay}
                                 </td>
                                 <td
-                                  className={`py-1.5 px-2 text-right ${
+                                  onClick={() =>
+                                    openReasonModal({
+                                      sourcePage: 'KPI PI LATEN - Evaluasi SA',
+                                      tahun: '2026',
+                                      bulan: selectedMonth,
+                                      serviceArea: sto.serviceArea,
+                                      sektor: `${sto.sektor} (${sto.saCode})`,
+                                      indicatorName: 'TTI Compliance',
+                                      indicatorCode: 'ttiCompliance',
+                                      valueDisplay: sto.ttiCompliance.realDisplay,
+                                      targetDisplay: '93,31%',
+                                      status: sto.ttiCompliance.ach < 100 ? 'TIDAK TERCAPAI' : 'TERCAPAI',
+                                    })
+                                  }
+                                  title="Klik untuk lihat / tambah reason KPI"
+                                  className={`py-1.5 px-2 text-right cursor-pointer hover:bg-slate-100 ${
                                     sto.ttiCompliance.ach < 100 ? 'text-rose-600 font-bold' : 'text-slate-700'
                                   }`}
                                 >
                                   {sto.ttiCompliance.realDisplay}
                                 </td>
                                 <td
-                                  className={`py-1.5 px-2 text-right ${
+                                  onClick={() =>
+                                    openReasonModal({
+                                      sourcePage: 'KPI PI LATEN - Evaluasi SA',
+                                      tahun: '2026',
+                                      bulan: selectedMonth,
+                                      serviceArea: sto.serviceArea,
+                                      sektor: `${sto.sektor} (${sto.saCode})`,
+                                      indicatorName: 'TTR FFG Compliance',
+                                      indicatorCode: 'ttrFfgCompliance',
+                                      valueDisplay: sto.ttrFfgCompliance.realDisplay,
+                                      targetDisplay: '80,81%',
+                                      status: sto.ttrFfgCompliance.ach < 100 ? 'TIDAK TERCAPAI' : 'TERCAPAI',
+                                    })
+                                  }
+                                  title="Klik untuk lihat / tambah reason KPI"
+                                  className={`py-1.5 px-2 text-right cursor-pointer hover:bg-slate-100 ${
                                     sto.ttrFfgCompliance.ach < 100 ? 'text-rose-600 font-bold' : 'text-slate-700'
                                   }`}
                                 >
                                   {sto.ttrFfgCompliance.realDisplay}
                                 </td>
                                 <td
-                                  className={`py-1.5 px-2 text-right ${
+                                  onClick={() =>
+                                    openReasonModal({
+                                      sourcePage: 'KPI PI LATEN - Evaluasi SA',
+                                      tahun: '2026',
+                                      bulan: selectedMonth,
+                                      serviceArea: sto.serviceArea,
+                                      sektor: `${sto.sektor} (${sto.saCode})`,
+                                      indicatorName: 'PS/RE Ratio',
+                                      indicatorCode: 'psReRatio',
+                                      valueDisplay: sto.psReRatio.realDisplay,
+                                      targetDisplay: '75,17%',
+                                      status: sto.psReRatio.ach < 100 ? 'TIDAK TERCAPAI' : 'TERCAPAI',
+                                    })
+                                  }
+                                  title="Klik untuk lihat / tambah reason KPI"
+                                  className={`py-1.5 px-2 text-right cursor-pointer hover:bg-slate-100 ${
                                     sto.psReRatio.ach < 100 ? 'text-rose-600 font-bold' : 'text-slate-700'
                                   }`}
                                 >
@@ -1682,35 +1817,129 @@ export default function KpiPiLatenDashboard() {
                         <td className="py-3 px-4 font-semibold text-slate-700">{sek.serviceArea}</td>
                         <td className="py-3 px-4 font-bold text-slate-900">{sek.sektor}</td>
                         <td className="py-3 px-4 font-mono text-slate-600">{sek.stoCodes}</td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums">
+                        <td
+                          onClick={() =>
+                            openReasonModal({
+                              sourcePage: 'KPI PI LATEN - Evaluasi Sektor',
+                              tahun: '2026',
+                              bulan: selectedMonth,
+                              serviceArea: sek.serviceArea,
+                              sektor: sek.sektor,
+                              indicatorName: 'Avg TTR 36H',
+                              indicatorCode: 'avgTtr36',
+                              valueDisplay: `${formatNum(sek.avgTtr36)}%`,
+                              targetDisplay: '100%',
+                              status: sek.avgTtr36 < 95 ? 'TIDAK TERCAPAI' : 'TERCAPAI',
+                            })
+                          }
+                          title="Klik untuk lihat / tambah reason KPI"
+                          className="py-3 px-3 text-right font-mono tabular-nums cursor-pointer hover:bg-slate-100"
+                        >
                           {formatNum(sek.avgTtr36)}%
                         </td>
                         <td
-                          className={`py-3 px-3 text-right font-mono tabular-nums ${
+                          onClick={() =>
+                            openReasonModal({
+                              sourcePage: 'KPI PI LATEN - Evaluasi Sektor',
+                              tahun: '2026',
+                              bulan: selectedMonth,
+                              serviceArea: sek.serviceArea,
+                              sektor: sek.sektor,
+                              indicatorName: 'Avg TTI',
+                              indicatorCode: 'avgTti',
+                              valueDisplay: `${formatNum(sek.avgTti)}%`,
+                              targetDisplay: '93,31%',
+                              status: sek.avgTti < 93.31 ? 'TIDAK TERCAPAI' : 'TERCAPAI',
+                            })
+                          }
+                          title="Klik untuk lihat / tambah reason KPI"
+                          className={`py-3 px-3 text-right font-mono tabular-nums cursor-pointer hover:bg-slate-100 ${
                             sek.avgTti < 93.31 ? 'text-rose-600 font-bold' : 'text-slate-800'
                           }`}
                         >
                           {formatNum(sek.avgTti)}%
                         </td>
                         <td
-                          className={`py-3 px-3 text-right font-mono tabular-nums ${
+                          onClick={() =>
+                            openReasonModal({
+                              sourcePage: 'KPI PI LATEN - Evaluasi Sektor',
+                              tahun: '2026',
+                              bulan: selectedMonth,
+                              serviceArea: sek.serviceArea,
+                              sektor: sek.sektor,
+                              indicatorName: 'Avg TTR FFG',
+                              indicatorCode: 'avgFfg',
+                              valueDisplay: `${formatNum(sek.avgFfg)}%`,
+                              targetDisplay: '80,81%',
+                              status: sek.avgFfg < 80.81 ? 'TIDAK TERCAPAI' : 'TERCAPAI',
+                            })
+                          }
+                          title="Klik untuk lihat / tambah reason KPI"
+                          className={`py-3 px-3 text-right font-mono tabular-nums cursor-pointer hover:bg-slate-100 ${
                             sek.avgFfg < 80.81 ? 'text-rose-600 font-bold' : 'text-slate-800'
                           }`}
                         >
                           {formatNum(sek.avgFfg)}%
                         </td>
                         <td
-                          className={`py-3 px-3 text-right font-mono tabular-nums ${
+                          onClick={() =>
+                            openReasonModal({
+                              sourcePage: 'KPI PI LATEN - Evaluasi Sektor',
+                              tahun: '2026',
+                              bulan: selectedMonth,
+                              serviceArea: sek.serviceArea,
+                              sektor: sek.sektor,
+                              indicatorName: 'Avg PS/RE',
+                              indicatorCode: 'avgPsRe',
+                              valueDisplay: `${formatNum(sek.avgPsRe)}%`,
+                              targetDisplay: '75,17%',
+                              status: sek.avgPsRe < 75.17 ? 'TIDAK TERCAPAI' : 'TERCAPAI',
+                            })
+                          }
+                          title="Klik untuk lihat / tambah reason KPI"
+                          className={`py-3 px-3 text-right font-mono tabular-nums cursor-pointer hover:bg-slate-100 ${
                             sek.avgPsRe < 75.17 ? 'text-rose-600 font-bold' : 'text-slate-800'
                           }`}
                         >
                           {formatNum(sek.avgPsRe)}%
                         </td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums font-bold text-slate-900">
+                        <td
+                          onClick={() =>
+                            openReasonModal({
+                              sourcePage: 'KPI PI LATEN - Evaluasi Sektor',
+                              tahun: '2026',
+                              bulan: selectedMonth,
+                              serviceArea: sek.serviceArea,
+                              sektor: sek.sektor,
+                              indicatorName: 'Avg Achv (%)',
+                              indicatorCode: 'avgAch',
+                              valueDisplay: `${formatNum(sek.avgAch)}%`,
+                              targetDisplay: '100%',
+                              status: sek.avgAch < 100 ? 'TIDAK TERCAPAI' : 'TERCAPAI',
+                            })
+                          }
+                          title="Klik untuk lihat / tambah reason KPI"
+                          className="py-3 px-3 text-right font-mono tabular-nums font-bold text-slate-900 cursor-pointer hover:bg-slate-100"
+                        >
                           {formatNum(sek.avgAch)}%
                         </td>
                         <td
-                          className={`py-3 px-3 text-right font-mono tabular-nums font-semibold ${
+                          onClick={() =>
+                            openReasonModal({
+                              sourcePage: 'KPI PI LATEN - Evaluasi Sektor',
+                              tahun: '2026',
+                              bulan: selectedMonth,
+                              serviceArea: sek.serviceArea,
+                              sektor: sek.sektor,
+                              indicatorName: `MoM vs ${prevDataset?.month || 'Bulan Lalu'}`,
+                              indicatorCode: 'deltaAch',
+                              valueDisplay: `${sek.deltaAch > 0 ? '+' : ''}${formatNum(sek.deltaAch)}%`,
+                              targetDisplay: '>= 0%',
+                              status: sek.deltaAch < 0 ? 'TIDAK TERCAPAI' : 'TERCAPAI',
+                            })
+                          }
+                          title="Klik untuk lihat / tambah reason KPI"
+                          className={`py-3 px-3 text-right font-mono tabular-nums font-semibold cursor-pointer hover:bg-slate-100 ${
                             sek.deltaAch > 0
                               ? 'text-emerald-600'
                               : sek.deltaAch < 0
@@ -2212,6 +2441,14 @@ export default function KpiPiLatenDashboard() {
           Avg_Ach: `${r.avgAch}%`,
         }))}
         promptNote="Evaluasi capaian 12 indikator PI Laten (EBIS, MBB, FBB) per Service Area dan Sektor/STO serta rekomendasi peningkatan menuju 100% Platinum."
+      />
+
+      <KpiReasonModal
+        isOpen={Boolean(activeCell)}
+        cell={activeCell}
+        existingRecord={activeRecord}
+        onClose={closeReasonModal}
+        onSaveReason={handleSaveReason}
       />
     </div>
   );

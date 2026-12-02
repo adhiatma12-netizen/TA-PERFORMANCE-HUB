@@ -40,6 +40,9 @@ import { fetchKpiSpreadsheetData, KpiMonth } from '../lib/kpiSpreadsheetService'
 import AIEvaluationModal, { AIEvaluationButton } from './AIEvaluationModal';
 import KpiImbalJasaAnalytics from './KpiImbalJasaAnalytics';
 import ImbalJasaDetailTable from './ImbalJasaDetailTable';
+import KpiReasonModal from './KpiReasonModal';
+import { useKpiReasons } from '../lib/useKpiReasons';
+import { KpiCellContext } from '../lib/kpiReasonService';
 
 export default function KpiImbalJasaDashboard() {
   // 1. Month filter (Dropdown)
@@ -64,6 +67,15 @@ export default function KpiImbalJasaDashboard() {
 
   // 6. AI Evaluation Modal
   const [isAiModalOpen, setIsAiModalOpen] = useState<boolean>(false);
+
+  const {
+    activeCell,
+    activeRecord,
+    getReasonRecord,
+    openReasonModal,
+    closeReasonModal,
+    handleSaveReason,
+  } = useKpiReasons(selectedBulan);
 
   // Load data whenever month changes
   useEffect(() => {
@@ -231,6 +243,50 @@ export default function KpiImbalJasaDashboard() {
     const spec = specMap[code];
     if (!spec) return false;
     return spec.polaritas === 'MIN' ? value > spec.target : value < spec.target;
+  };
+
+  const MATRIX_KPI_COLS: { code: keyof KpiSectorRow; label: string; decimals?: number }[] = [
+    { code: 'asgar', label: 'ASGAR' },
+    { code: 'serviceAvailability', label: 'SVC AVAIL' },
+    { code: 'ttr24hNonHvc', label: 'TTR 24H' },
+    { code: 'ttr3hDiamond', label: 'TTR 3H DIA' },
+    { code: 'ttr3hManja', label: 'TTR 3H MAN' },
+    { code: 'ttr6hPlatinum', label: 'TTR 6H PLAT' },
+    { code: 'ttr12hGold', label: 'TTR 12H GOLD' },
+    { code: 'outstandingSaldo', label: 'OUT SALDO', decimals: 0 },
+    { code: 'valinsDc', label: 'VALINS DC' },
+    { code: 'valinsVisit', label: 'VALINS VISIT' },
+    { code: 'ttrCompSqm4h', label: 'TTR COMP 4H' },
+    { code: 'unspecNonWarranty', label: 'UNSPEC' },
+    { code: 'closedSqm', label: 'CLOSED SQM' },
+    { code: 'sccInet', label: 'SCC INET' },
+    { code: 'cekFungsiSplicer', label: 'SPLICER' },
+    { code: 'jumlahArcCount', label: 'ARC COUNT' },
+    { code: 'rasioInuseToInstock', label: 'INUSE/STOCK' },
+  ];
+
+  const openMatrixCellReason = (
+    serviceArea: string,
+    sektor: string,
+    code: string,
+    label: string,
+    valueDisplay: string,
+    below: boolean
+  ) => {
+    const spec = specMap[code];
+    const targetDisplay = spec ? String(spec.target) : '-';
+    openReasonModal({
+      sourcePage: 'KPI IMBAL JASA - Matriks',
+      tahun: '2026',
+      bulan: selectedBulan,
+      serviceArea,
+      sektor,
+      indicatorName: label,
+      indicatorCode: code,
+      valueDisplay,
+      targetDisplay,
+      status: below ? 'TIDAK TERCAPAI' : 'TERCAPAI',
+    });
   };
 
   // Rank badge styling
@@ -614,133 +670,79 @@ export default function KpiImbalJasaDashboard() {
                       {row.sektor}
                     </td>
 
-                    {/* ASGAR */}
-                    <td className={`px-2.5 py-2 text-right border-r border-slate-100 font-mono text-[11px] ${
-                      isBelowTarget('asgar', row.asgar) ? 'bg-rose-100/90 text-rose-800 font-bold' : 'text-slate-700'
-                    }`}>
-                      {row.asgar.toFixed(2)}
-                    </td>
-
-                    {/* Service Availability */}
-                    <td className={`px-2.5 py-2 text-right border-r border-slate-100 font-mono text-[11px] ${
-                      isBelowTarget('serviceAvailability', row.serviceAvailability) ? 'bg-rose-100/90 text-rose-800 font-bold' : 'text-slate-700'
-                    }`}>
-                      {row.serviceAvailability.toFixed(2)}
-                    </td>
-
-                    {/* TTR 24H */}
-                    <td className={`px-2.5 py-2 text-right border-r border-slate-100 font-mono text-[11px] ${
-                      isBelowTarget('ttr24hNonHvc', row.ttr24hNonHvc) ? 'bg-rose-100/90 text-rose-800 font-bold' : 'text-slate-700'
-                    }`}>
-                      {row.ttr24hNonHvc.toFixed(2)}
-                    </td>
-
-                    {/* TTR 3H Diamond */}
-                    <td className={`px-2.5 py-2 text-right border-r border-slate-100 font-mono text-[11px] ${
-                      isBelowTarget('ttr3hDiamond', row.ttr3hDiamond) ? 'bg-rose-100/90 text-rose-800 font-bold' : 'text-slate-700'
-                    }`}>
-                      {row.ttr3hDiamond.toFixed(2)}
-                    </td>
-
-                    {/* TTR 3H Manja */}
-                    <td className={`px-2.5 py-2 text-right border-r border-slate-100 font-mono text-[11px] ${
-                      isBelowTarget('ttr3hManja', row.ttr3hManja) ? 'bg-rose-100/90 text-rose-800 font-bold' : 'text-slate-700'
-                    }`}>
-                      {row.ttr3hManja.toFixed(2)}
-                    </td>
-
-                    {/* TTR 6H Platinum */}
-                    <td className={`px-2.5 py-2 text-right border-r border-slate-100 font-mono text-[11px] ${
-                      isBelowTarget('ttr6hPlatinum', row.ttr6hPlatinum) ? 'bg-rose-100/90 text-rose-800 font-bold' : 'text-slate-700'
-                    }`}>
-                      {row.ttr6hPlatinum.toFixed(2)}
-                    </td>
-
-                    {/* TTR 12H Gold */}
-                    <td className={`px-2.5 py-2 text-right border-r border-slate-100 font-mono text-[11px] ${
-                      isBelowTarget('ttr12hGold', row.ttr12hGold) ? 'bg-rose-100/90 text-rose-800 font-bold' : 'text-slate-700'
-                    }`}>
-                      {row.ttr12hGold.toFixed(2)}
-                    </td>
-
-                    {/* Outstanding Saldo */}
-                    <td className={`px-2.5 py-2 text-right border-r border-slate-100 font-mono text-[11px] ${
-                      isBelowTarget('outstandingSaldo', row.outstandingSaldo) ? 'bg-rose-100/90 text-rose-800 font-bold' : 'text-slate-700'
-                    }`}>
-                      {row.outstandingSaldo}
-                    </td>
-
-                    {/* Valins DC */}
-                    <td className={`px-2.5 py-2 text-right border-r border-slate-100 font-mono text-[11px] ${
-                      isBelowTarget('valinsDc', row.valinsDc) ? 'bg-rose-100/90 text-rose-800 font-bold' : 'text-slate-700'
-                    }`}>
-                      {row.valinsDc.toFixed(2)}
-                    </td>
-
-                    {/* Valins Visit */}
-                    <td className={`px-2.5 py-2 text-right border-r border-slate-100 font-mono text-[11px] ${
-                      isBelowTarget('valinsVisit', row.valinsVisit) ? 'bg-rose-100/90 text-rose-800 font-bold' : 'text-slate-700'
-                    }`}>
-                      {row.valinsVisit.toFixed(2)}
-                    </td>
-
-                    {/* TTR Comp SQM 4H */}
-                    <td className={`px-2.5 py-2 text-right border-r border-slate-100 font-mono text-[11px] ${
-                      isBelowTarget('ttrCompSqm4h', row.ttrCompSqm4h) ? 'bg-rose-100/90 text-rose-800 font-bold' : 'text-slate-700'
-                    }`}>
-                      {row.ttrCompSqm4h.toFixed(2)}
-                    </td>
-
-                    {/* Unspec */}
-                    <td className={`px-2.5 py-2 text-right border-r border-slate-100 font-mono text-[11px] ${
-                      isBelowTarget('unspecNonWarranty', row.unspecNonWarranty) ? 'bg-rose-100/90 text-rose-800 font-bold' : 'text-slate-700'
-                    }`}>
-                      {row.unspecNonWarranty.toFixed(2)}
-                    </td>
-
-                    {/* Closed SQM */}
-                    <td className={`px-2.5 py-2 text-right border-r border-slate-100 font-mono text-[11px] ${
-                      isBelowTarget('closedSqm', row.closedSqm) ? 'bg-rose-100/90 text-rose-800 font-bold' : 'text-slate-700'
-                    }`}>
-                      {row.closedSqm.toFixed(2)}
-                    </td>
-
-                    {/* SCC Inet */}
-                    <td className={`px-2.5 py-2 text-right border-r border-slate-100 font-mono text-[11px] ${
-                      isBelowTarget('sccInet', row.sccInet) ? 'bg-rose-100/90 text-rose-800 font-bold' : 'text-slate-700'
-                    }`}>
-                      {row.sccInet.toFixed(2)}
-                    </td>
-
-                    {/* Splicer */}
-                    <td className={`px-2.5 py-2 text-right border-r border-slate-100 font-mono text-[11px] ${
-                      isBelowTarget('cekFungsiSplicer', row.cekFungsiSplicer) ? 'bg-rose-100/90 text-rose-800 font-bold' : 'text-slate-700'
-                    }`}>
-                      {row.cekFungsiSplicer.toFixed(2)}
-                    </td>
-
-                    {/* Arc Count */}
-                    <td className={`px-2.5 py-2 text-right border-r border-slate-100 font-mono text-[11px] ${
-                      isBelowTarget('jumlahArcCount', row.jumlahArcCount) ? 'bg-rose-100/90 text-rose-800 font-bold' : 'text-slate-700'
-                    }`}>
-                      {row.jumlahArcCount.toFixed(2)}
-                    </td>
-
-                    {/* Rasio Inuse */}
-                    <td className={`px-2.5 py-2 text-right border-r border-slate-100 font-mono text-[11px] ${
-                      isBelowTarget('rasioInuseToInstock', row.rasioInuseToInstock) ? 'bg-rose-100/90 text-rose-800 font-bold' : 'text-slate-700'
-                    }`}>
-                      {row.rasioInuseToInstock.toFixed(2)}
-                    </td>
+                    {MATRIX_KPI_COLS.map((col) => {
+                      const val = Number(row[col.code] ?? 0);
+                      const displayVal = col.decimals === 0 ? String(Math.round(val)) : val.toFixed(2);
+                      const below = isBelowTarget(String(col.code), val);
+                      const spec = specMap[String(col.code)];
+                      const hasReason = Boolean(
+                        getReasonRecord({
+                          sourcePage: 'KPI IMBAL JASA - Matriks',
+                          tahun: '2026',
+                          bulan: selectedBulan,
+                          serviceArea: row.serviceArea,
+                          sektor: row.sektor,
+                          indicatorCode: String(col.code),
+                        })?.reason?.trim()
+                      );
+                      return (
+                        <td
+                          key={String(col.code)}
+                          onClick={() =>
+                            openMatrixCellReason(
+                              row.serviceArea,
+                              row.sektor,
+                              String(col.code),
+                              col.label,
+                              displayVal,
+                              below
+                            )
+                          }
+                          title={`Klik untuk lihat / tambah reason KPI (${spec?.target ?? '-'})`}
+                          className={`px-2.5 py-2 text-right border-r border-slate-100 font-mono text-[11px] cursor-pointer hover:ring-1 hover:ring-inset hover:ring-slate-400 transition-colors relative ${
+                            below ? 'bg-rose-100/90 hover:bg-rose-200/80 text-rose-800 font-bold' : 'text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          {displayVal}
+                          {hasReason && (
+                            <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-indigo-500" />
+                          )}
+                        </td>
+                      );
+                    })}
 
                     {/* PERF (TOTAL SCORE) */}
-                    <td className="px-3 py-2 text-right font-black text-xs font-mono bg-slate-50 text-slate-900">
-                      <span className={`px-2 py-0.5 rounded ${
-                        row.perf >= 98 ? 'bg-emerald-100 text-emerald-900' : row.perf >= 94 ? 'bg-blue-100 text-blue-900' : 'bg-amber-100 text-amber-900'
-                      }`}>
-                        {row.perf.toFixed(2)}%
-                      </span>
-                    </td>
+                    {(() => {
+                      const perfCtx: KpiCellContext = {
+                        sourcePage: 'KPI IMBAL JASA - Matriks',
+                        tahun: '2026',
+                        bulan: selectedBulan,
+                        serviceArea: row.serviceArea,
+                        sektor: row.sektor,
+                        indicatorName: 'PERF',
+                        indicatorCode: 'perf',
+                        valueDisplay: `${row.perf.toFixed(2)}%`,
+                        targetDisplay: '100%',
+                        status: row.perf < 100 ? 'TIDAK TERCAPAI' : 'TERCAPAI',
+                      };
+                      const hasReason = Boolean(getReasonRecord(perfCtx)?.reason?.trim());
+                      return (
+                        <td
+                          onClick={() => openReasonModal(perfCtx)}
+                          title="Klik untuk lihat / tambah reason KPI"
+                          className="px-3 py-2 text-right font-black text-xs font-mono bg-slate-50 hover:bg-slate-200/70 text-slate-900 cursor-pointer relative"
+                        >
+                          <span className={`px-2 py-0.5 rounded ${
+                            row.perf >= 98 ? 'bg-emerald-100 text-emerald-900' : row.perf >= 94 ? 'bg-blue-100 text-blue-900' : 'bg-amber-100 text-amber-900'
+                          }`}>
+                            {row.perf.toFixed(2)}%
+                          </span>
+                          {hasReason && (
+                            <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-indigo-500" />
+                          )}
+                        </td>
+                      );
+                    })()}
                   </tr>
                 ))}
               </tbody>
@@ -757,58 +759,63 @@ export default function KpiImbalJasaDashboard() {
                   <td className="px-3 py-3 sticky left-[158px] z-30 bg-slate-900 border-r border-slate-800 font-black tracking-wide text-amber-400">
                     TOTAL / IOAN MADIUN
                   </td>
-                  <td className="px-2.5 py-3 text-right border-r border-slate-800 font-mono">
-                    {dataset.totalBranchRow.asgar.toFixed(2)}
-                  </td>
-                  <td className="px-2.5 py-3 text-right border-r border-slate-800 font-mono">
-                    {dataset.totalBranchRow.serviceAvailability.toFixed(2)}
-                  </td>
-                  <td className="px-2.5 py-3 text-right border-r border-slate-800 font-mono">
-                    {dataset.totalBranchRow.ttr24hNonHvc.toFixed(2)}
-                  </td>
-                  <td className="px-2.5 py-3 text-right border-r border-slate-800 font-mono">
-                    {dataset.totalBranchRow.ttr3hDiamond.toFixed(2)}
-                  </td>
-                  <td className="px-2.5 py-3 text-right border-r border-slate-800 font-mono">
-                    {dataset.totalBranchRow.ttr3hManja.toFixed(2)}
-                  </td>
-                  <td className="px-2.5 py-3 text-right border-r border-slate-800 font-mono">
-                    {dataset.totalBranchRow.ttr6hPlatinum.toFixed(2)}
-                  </td>
-                  <td className="px-2.5 py-3 text-right border-r border-slate-800 font-mono">
-                    {dataset.totalBranchRow.ttr12hGold.toFixed(2)}
-                  </td>
-                  <td className="px-2.5 py-3 text-right border-r border-slate-800 font-mono text-amber-300">
-                    {dataset.totalBranchRow.outstandingSaldo}
-                  </td>
-                  <td className="px-2.5 py-3 text-right border-r border-slate-800 font-mono">
-                    {dataset.totalBranchRow.valinsDc.toFixed(2)}
-                  </td>
-                  <td className="px-2.5 py-3 text-right border-r border-slate-800 font-mono">
-                    {dataset.totalBranchRow.valinsVisit.toFixed(2)}
-                  </td>
-                  <td className="px-2.5 py-3 text-right border-r border-slate-800 font-mono">
-                    {dataset.totalBranchRow.ttrCompSqm4h.toFixed(2)}
-                  </td>
-                  <td className="px-2.5 py-3 text-right border-r border-slate-800 font-mono">
-                    {dataset.totalBranchRow.unspecNonWarranty.toFixed(2)}
-                  </td>
-                  <td className="px-2.5 py-3 text-right border-r border-slate-800 font-mono">
-                    {dataset.totalBranchRow.closedSqm.toFixed(2)}
-                  </td>
-                  <td className="px-2.5 py-3 text-right border-r border-slate-800 font-mono">
-                    {dataset.totalBranchRow.sccInet.toFixed(2)}
-                  </td>
-                  <td className="px-2.5 py-3 text-right border-r border-slate-800 font-mono">
-                    {dataset.totalBranchRow.cekFungsiSplicer.toFixed(2)}
-                  </td>
-                  <td className="px-2.5 py-3 text-right border-r border-slate-800 font-mono">
-                    {dataset.totalBranchRow.jumlahArcCount.toFixed(2)}
-                  </td>
-                  <td className="px-2.5 py-3 text-right border-r border-slate-800 font-mono">
-                    {dataset.totalBranchRow.rasioInuseToInstock.toFixed(2)}
-                  </td>
-                  <td className="px-3 py-3 text-right font-black font-mono text-emerald-400 text-sm">
+                  {MATRIX_KPI_COLS.map((col) => {
+                    const val = Number(dataset.totalBranchRow[col.code as keyof typeof dataset.totalBranchRow] ?? 0);
+                    const displayVal = col.decimals === 0 ? String(Math.round(val)) : val.toFixed(2);
+                    const below = isBelowTarget(String(col.code), val);
+                    const hasReason = Boolean(
+                      getReasonRecord({
+                        sourcePage: 'KPI IMBAL JASA - Matriks',
+                        tahun: '2026',
+                        bulan: selectedBulan,
+                        serviceArea: 'BRANCH',
+                        sektor: 'TOTAL / IOAN MADIUN',
+                        indicatorCode: String(col.code),
+                      })?.reason?.trim()
+                    );
+                    return (
+                      <td
+                        key={String(col.code)}
+                        onClick={() =>
+                          openMatrixCellReason(
+                            'BRANCH',
+                            'TOTAL / IOAN MADIUN',
+                            String(col.code),
+                            col.label,
+                            displayVal,
+                            below
+                          )
+                        }
+                        title="Klik untuk lihat / tambah reason KPI"
+                        className={`px-2.5 py-3 text-right border-r border-slate-800 font-mono cursor-pointer hover:bg-slate-800 relative ${
+                          col.code === 'outstandingSaldo' ? 'text-amber-300' : ''
+                        }`}
+                      >
+                        {displayVal}
+                        {hasReason && (
+                          <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-400" />
+                        )}
+                      </td>
+                    );
+                  })}
+                  <td
+                    onClick={() =>
+                      openReasonModal({
+                        sourcePage: 'KPI IMBAL JASA - Matriks',
+                        tahun: '2026',
+                        bulan: selectedBulan,
+                        serviceArea: 'BRANCH',
+                        sektor: 'TOTAL / IOAN MADIUN',
+                        indicatorName: 'PERF',
+                        indicatorCode: 'perf',
+                        valueDisplay: `${dataset.totalBranchRow.perf.toFixed(2)}%`,
+                        targetDisplay: '100%',
+                        status: dataset.totalBranchRow.perf < 100 ? 'TIDAK TERCAPAI' : 'TERCAPAI',
+                      })
+                    }
+                    title="Klik untuk lihat / tambah reason KPI"
+                    className="px-3 py-3 text-right font-black font-mono text-emerald-400 text-sm cursor-pointer hover:bg-slate-800 relative"
+                  >
                     {dataset.totalBranchRow.perf.toFixed(2)}%
                   </td>
                 </tr>
@@ -891,13 +898,64 @@ export default function KpiImbalJasaDashboard() {
                     </td>
                     <td className="px-3 py-3 text-right font-bold text-slate-800">{item.bobot}%</td>
                     <td className="px-3 py-3 text-right font-mono text-slate-800">{item.target}</td>
-                    <td className="px-3 py-3 text-right font-mono font-bold text-slate-900">
+                    <td
+                      onClick={() =>
+                        openReasonModal({
+                          sourcePage: 'KPI IMBAL JASA - Rekap Indikator',
+                          tahun: '2026',
+                          bulan: selectedBulan,
+                          serviceArea: 'BRANCH',
+                          sektor: 'BRANCH MADIUN',
+                          indicatorName: item.name,
+                          indicatorCode: `ind_${item.no}_real`,
+                          valueDisplay: String(item.branchRealisasi),
+                          targetDisplay: String(item.target),
+                          status: item.status === 'Memenuhi' ? 'TERCAPAI' : 'TIDAK TERCAPAI',
+                        })
+                      }
+                      title="Klik untuk lihat / tambah reason KPI"
+                      className="px-3 py-3 text-right font-mono font-bold text-slate-900 cursor-pointer hover:bg-slate-200/60"
+                    >
                       {item.branchRealisasi}
                     </td>
-                    <td className="px-3 py-3 text-right font-mono font-bold text-blue-700">
+                    <td
+                      onClick={() =>
+                        openReasonModal({
+                          sourcePage: 'KPI IMBAL JASA - Rekap Indikator',
+                          tahun: '2026',
+                          bulan: selectedBulan,
+                          serviceArea: 'BRANCH',
+                          sektor: 'BRANCH MADIUN',
+                          indicatorName: `${item.name} (% Achv)`,
+                          indicatorCode: `ind_${item.no}_achv`,
+                          valueDisplay: `${item.pencapaian.toFixed(2)}%`,
+                          targetDisplay: '100%',
+                          status: item.pencapaian < 100 ? 'TIDAK TERCAPAI' : 'TERCAPAI',
+                        })
+                      }
+                      title="Klik untuk lihat / tambah reason KPI"
+                      className="px-3 py-3 text-right font-mono font-bold text-blue-700 cursor-pointer hover:bg-blue-100/60"
+                    >
                       {item.pencapaian.toFixed(2)}%
                     </td>
-                    <td className="px-3 py-3 text-right font-mono font-black text-slate-900">
+                    <td
+                      onClick={() =>
+                        openReasonModal({
+                          sourcePage: 'KPI IMBAL JASA - Rekap Indikator',
+                          tahun: '2026',
+                          bulan: selectedBulan,
+                          serviceArea: 'BRANCH',
+                          sektor: 'BRANCH MADIUN',
+                          indicatorName: `${item.name} (Skor)`,
+                          indicatorCode: `ind_${item.no}_skor`,
+                          valueDisplay: item.skor.toFixed(2),
+                          targetDisplay: `${item.bobot}`,
+                          status: item.status === 'Memenuhi' ? 'TERCAPAI' : 'TIDAK TERCAPAI',
+                        })
+                      }
+                      title="Klik untuk lihat / tambah reason KPI"
+                      className="px-3 py-3 text-right font-mono font-black text-slate-900 cursor-pointer hover:bg-slate-200/60"
+                    >
                       {item.skor.toFixed(2)}
                     </td>
                     <td className="px-3 py-3 text-center">
@@ -1058,6 +1116,14 @@ export default function KpiImbalJasaDashboard() {
           Outstanding_Saldo: r.outstandingSaldo,
           PERF: `${r.perf}%`,
         }))}
+      />
+
+      <KpiReasonModal
+        isOpen={Boolean(activeCell)}
+        cell={activeCell}
+        existingRecord={activeRecord}
+        onClose={closeReasonModal}
+        onSaveReason={handleSaveReason}
       />
     </div>
   );

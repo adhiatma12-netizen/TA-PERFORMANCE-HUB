@@ -19,6 +19,9 @@ import {
   ImbalJasaDetailSectorRow,
 } from '../data/imbalJasaDetailDatabase';
 import { KpiMonth } from '../lib/kpiSpreadsheetService';
+import KpiReasonModal from './KpiReasonModal';
+import { useKpiReasons } from '../lib/useKpiReasons';
+import { KpiCellContext } from '../lib/kpiReasonService';
 
 interface ImbalJasaDetailTableProps {
   initialMonth: KpiMonth;
@@ -91,6 +94,15 @@ export default function ImbalJasaDetailTable({
   const [collapsedSas, setCollapsedSas] = useState<Record<string, boolean>>({});
   const [isImageModalOpen, setIsImageModalOpen] = useState<boolean>(false);
   const [zoomLevel, setZoomLevel] = useState<number>(1);
+
+  const {
+    activeCell,
+    activeRecord,
+    getReasonRecord,
+    openReasonModal,
+    closeReasonModal,
+    handleSaveReason,
+  } = useKpiReasons(selectedMonth);
 
   useEffect(() => {
     setSelectedMonth(initialMonth);
@@ -239,6 +251,27 @@ export default function ImbalJasaDetailTable({
     if (key === 'outstandingSaldo') return String(Math.round(value));
     return formatIdDecimal(value);
   };
+
+  const buildCellContext = (
+    serviceArea: string,
+    sektor: string,
+    indicatorName: string,
+    indicatorCode: string,
+    valueDisplay: string,
+    targetDisplay: string,
+    belowTarget: boolean | null
+  ): KpiCellContext => ({
+    sourcePage: 'KPI IMBAL JASA - Detil ACH',
+    tahun: '2026',
+    bulan: selectedMonth,
+    serviceArea,
+    sektor,
+    indicatorName,
+    indicatorCode,
+    valueDisplay,
+    targetDisplay,
+    status: belowTarget === null ? 'INFO' : belowTarget ? 'TIDAK TERCAPAI' : 'TERCAPAI',
+  });
 
   const computeCollapsedSaSummary = (rows: ImbalJasaDetailSectorRow[]) => {
     const count = rows.length || 1;
@@ -537,18 +570,59 @@ export default function ImbalJasaDetailTable({
                     </td>
                     {KPI_HEADERS.map((col) => {
                       const val = summary[col.key as keyof typeof summary] as number | 'Z';
+                      const displayVal = renderMetricDisplay(col.key, val);
+                      const cellCtx = buildCellContext(
+                        sa,
+                        `SUBTOTAL SA ${sa}`,
+                        col.label,
+                        String(col.key),
+                        displayVal,
+                        getTargetDisplay(col.key),
+                        isCellBelowTarget(col.key, val, false)
+                      );
+                      const hasReason = Boolean(getReasonRecord(cellCtx)?.reason?.trim());
                       return (
                         <td
                           key={col.key}
-                          className="px-2 py-2 border border-slate-200 text-center font-mono tabular-nums text-slate-500 bg-slate-50/90"
+                          onClick={() => openReasonModal(cellCtx)}
+                          title="Klik untuk lihat / tambah reason KPI"
+                          className="px-2 py-2 border border-slate-200 text-center font-mono tabular-nums text-slate-500 bg-slate-50/90 cursor-pointer hover:bg-slate-200/70 hover:ring-1 hover:ring-inset hover:ring-slate-400 transition-colors relative"
                         >
-                          {renderMetricDisplay(col.key, val)}
+                          {displayVal}
+                          {hasReason && (
+                            <span
+                              className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-indigo-500"
+                              title="Memiliki reason tersimpan"
+                            />
+                          )}
                         </td>
                       );
                     })}
-                    <td className="px-2 py-2 border border-slate-200 text-center font-mono tabular-nums font-bold text-slate-700 bg-slate-100/70">
-                      {formatIdDecimal(summary.perf)}
-                    </td>
+                    {(() => {
+                      const perfDisplay = formatIdDecimal(summary.perf);
+                      const perfCtx = buildCellContext(
+                        sa,
+                        `SUBTOTAL SA ${sa}`,
+                        'PERF',
+                        'perf',
+                        perfDisplay,
+                        '100,00',
+                        summary.perf < 100
+                      );
+                      const hasPerfReason = Boolean(getReasonRecord(perfCtx)?.reason?.trim());
+                      return (
+                        <td
+                          onClick={() => openReasonModal(perfCtx)}
+                          title="Klik untuk lihat / tambah reason KPI"
+                          className="px-2 py-2 border border-slate-200 text-center font-mono tabular-nums font-bold text-slate-700 bg-slate-100/70 cursor-pointer hover:bg-slate-200 hover:ring-1 hover:ring-inset hover:ring-slate-400 transition-colors relative"
+                        >
+                          {perfDisplay}
+                          {hasPerfReason && (
+                            <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-indigo-500" />
+                          )}
+                        </td>
+                      );
+                    })()}
                     <td className="px-2 py-2 border border-slate-200 text-center font-mono text-slate-400 bg-slate-50">
                       —
                     </td>
@@ -598,27 +672,68 @@ export default function ImbalJasaDetailTable({
                     const isSplicerOrArc =
                       (col.key === 'cekFungsiSplicer' || col.key === 'jumlahArcCount') &&
                       val === 100;
+                    const displayVal = renderMetricDisplay(col.key, val);
+                    const cellCtx = buildCellContext(
+                      sa,
+                      row.sektor,
+                      col.label,
+                      String(col.key),
+                      displayVal,
+                      getTargetDisplay(col.key),
+                      val === 'Z' ? null : belowTarget
+                    );
+                    const hasReason = Boolean(getReasonRecord(cellCtx)?.reason?.trim());
 
                     return (
                       <td
                         key={col.key}
-                        className={`px-2 py-2 border border-slate-200 text-center font-mono tabular-nums whitespace-nowrap ${
+                        onClick={() => openReasonModal(cellCtx)}
+                        title="Klik untuk lihat / tambah reason KPI"
+                        className={`px-2 py-2 border border-slate-200 text-center font-mono tabular-nums whitespace-nowrap cursor-pointer hover:ring-1 hover:ring-inset hover:ring-slate-500 transition-colors relative ${
                           belowTarget
-                            ? 'bg-rose-50/90 text-rose-800 font-semibold'
+                            ? 'bg-rose-50/90 hover:bg-rose-100/90 text-rose-800 font-semibold'
                             : isSplicerOrArc
-                            ? 'text-slate-600'
-                            : 'text-slate-700'
+                            ? 'text-slate-600 hover:bg-slate-100'
+                            : 'text-slate-700 hover:bg-slate-100'
                         }`}
                       >
-                        {renderMetricDisplay(col.key, val)}
+                        {displayVal}
+                        {hasReason && (
+                          <span
+                            className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-indigo-500"
+                            title="Memiliki reason tersimpan"
+                          />
+                        )}
                       </td>
                     );
                   })}
 
                   {/* PERF */}
-                  <td className="px-2 py-2 border border-slate-200 text-center font-mono tabular-nums font-bold text-slate-800 bg-slate-50/70">
-                    {formatIdDecimal(row.perf)}
-                  </td>
+                  {(() => {
+                    const perfDisplay = formatIdDecimal(row.perf);
+                    const perfCtx = buildCellContext(
+                      sa,
+                      row.sektor,
+                      'PERF',
+                      'perf',
+                      perfDisplay,
+                      '100,00',
+                      row.perf < 100
+                    );
+                    const hasPerfReason = Boolean(getReasonRecord(perfCtx)?.reason?.trim());
+                    return (
+                      <td
+                        onClick={() => openReasonModal(perfCtx)}
+                        title="Klik untuk lihat / tambah reason KPI"
+                        className="px-2 py-2 border border-slate-200 text-center font-mono tabular-nums font-bold text-slate-800 bg-slate-50/70 hover:bg-slate-200/70 cursor-pointer hover:ring-1 hover:ring-inset hover:ring-slate-500 transition-colors relative"
+                      >
+                        {perfDisplay}
+                        {hasPerfReason && (
+                          <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-indigo-500" />
+                        )}
+                      </td>
+                    );
+                  })()}
 
                   {/* RANK SEKTOR WITH SOFT SLATE TONAL SCALE */}
                   <td
@@ -643,22 +758,60 @@ export default function ImbalJasaDetailTable({
               {KPI_HEADERS.map((col) => {
                 const val = dataset.branchRow[col.key as keyof typeof dataset.branchRow] as number;
                 const belowTarget = isCellBelowTarget(col.key, val, true);
+                const displayVal = renderMetricDisplay(col.key, val);
+                const cellCtx = buildCellContext(
+                  'BRANCH',
+                  'BRANCH MADIUN',
+                  col.label,
+                  String(col.key),
+                  displayVal,
+                  getTargetDisplay(col.key),
+                  belowTarget
+                );
+                const hasReason = Boolean(getReasonRecord(cellCtx)?.reason?.trim());
                 return (
                   <td
                     key={col.key}
-                    className={`px-2 py-2.5 border border-slate-600/80 text-center font-mono tabular-nums whitespace-nowrap ${
+                    onClick={() => openReasonModal(cellCtx)}
+                    title="Klik untuk lihat / tambah reason KPI"
+                    className={`px-2 py-2.5 border border-slate-600/80 text-center font-mono tabular-nums whitespace-nowrap cursor-pointer hover:ring-1 hover:ring-inset hover:ring-white/80 transition-colors relative ${
                       belowTarget
-                        ? 'bg-rose-100 text-rose-900 font-bold'
-                        : 'bg-slate-700 text-slate-50 font-semibold'
+                        ? 'bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold'
+                        : 'bg-slate-700 hover:bg-slate-600 text-slate-50 font-semibold'
                     }`}
                   >
-                    {renderMetricDisplay(col.key, val)}
+                    {displayVal}
+                    {hasReason && (
+                      <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-400" />
+                    )}
                   </td>
                 );
               })}
-              <td className="px-2 py-2.5 border border-slate-600/80 text-center font-mono tabular-nums font-bold bg-slate-800 text-white">
-                {formatIdDecimal(dataset.branchRow.perf)}
-              </td>
+              {(() => {
+                const perfDisplay = formatIdDecimal(dataset.branchRow.perf);
+                const perfCtx = buildCellContext(
+                  'BRANCH',
+                  'BRANCH MADIUN',
+                  'PERF',
+                  'perf',
+                  perfDisplay,
+                  '100,00',
+                  dataset.branchRow.perf < 100
+                );
+                const hasPerfReason = Boolean(getReasonRecord(perfCtx)?.reason?.trim());
+                return (
+                  <td
+                    onClick={() => openReasonModal(perfCtx)}
+                    title="Klik untuk lihat / tambah reason KPI"
+                    className="px-2 py-2.5 border border-slate-600/80 text-center font-mono tabular-nums font-bold bg-slate-800 hover:bg-slate-600 text-white cursor-pointer hover:ring-1 hover:ring-inset hover:ring-white/80 transition-colors relative"
+                  >
+                    {perfDisplay}
+                    {hasPerfReason && (
+                      <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-400" />
+                    )}
+                  </td>
+                );
+              })()}
               <td className="px-2 py-2.5 border border-slate-600/80 text-center bg-slate-700 text-slate-300">
                 —
               </td>
@@ -747,6 +900,14 @@ export default function ImbalJasaDetailTable({
           </div>
         </div>
       )}
+
+      <KpiReasonModal
+        isOpen={Boolean(activeCell)}
+        cell={activeCell}
+        existingRecord={activeRecord}
+        onClose={closeReasonModal}
+        onSaveReason={handleSaveReason}
+      />
     </div>
   );
 }
