@@ -24,6 +24,7 @@ import {
   BarChart3,
   ChevronDown,
   ChevronRight,
+  Trophy,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -173,6 +174,31 @@ export default function KpiWisaDashboard() {
     () => scopedStoRows.filter((r) => r.complyCount === 10).length,
     [scopedStoRows]
   );
+
+  // Top 3 Ranking list (Service Areas when ALL, or STOs inside selected SA)
+  const top3RankingItems = useMemo(() => {
+    if (selectedSaFilter === 'ALL') {
+      return [...dataset.saRows]
+        .sort((a, b) => b.avgAch - a.avgAch || b.complyCount - a.complyCount)
+        .slice(0, 3)
+        .map((r) => ({
+          id: r.id,
+          label: r.saCode,
+          detail: `SA ${r.saCode} · ${r.complyCount}/10 Comply`,
+          avgAch: r.avgAch,
+        }));
+    }
+
+    return [...scopedStoRows]
+      .sort((a, b) => b.avgAch - a.avgAch || b.complyCount - a.complyCount)
+      .slice(0, 3)
+      .map((r) => ({
+        id: r.id,
+        label: r.sektor ? `${r.saCode} (${r.sektor})` : r.saCode,
+        detail: `STO ${r.saCode} · Sektor ${r.sektor} · ${r.complyCount}/10 Comply`,
+        avgAch: r.avgAch,
+      }));
+  }, [selectedSaFilter, dataset.saRows, scopedStoRows]);
 
   const stoCountBySa = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -815,35 +841,75 @@ export default function KpiWisaDashboard() {
             </div>
           </div>
 
-          {/* Card 4: STO Comply Status */}
-          <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/80">
+          {/* Card 4: List Ranking 1, 2, 3 */}
+          <div
+            className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 flex flex-col justify-between"
+            id="wisa-top3-ranking-card"
+          >
             <div className="flex items-center justify-between text-xs text-slate-500">
               <span>
-                Kepatuhan STO ({selectedSaFilter === 'ALL' ? 'Branch' : `SA ${selectedSaFilter}`})
+                {selectedSaFilter === 'ALL'
+                  ? 'Ranking SA (1–3)'
+                  : `Ranking STO SA ${selectedSaFilter} (1–3)`}
               </span>
-              <MapPin className="w-4 h-4 text-emerald-600" />
+              <Trophy className="w-4 h-4 text-amber-600" />
             </div>
-            <div className="mt-1.5 flex items-baseline gap-2">
-              <span className="text-2xl font-bold font-mono tabular-nums text-emerald-700">
-                {fullComplyStoScoped}/{scopedStoRows.length}
-              </span>
-              <span className="text-xs text-slate-500">STO 100% Comply (10/10)</span>
-            </div>
-            <div className="mt-1.5 text-xs text-slate-600">
-              {selectedSaFilter === 'ALL' ? (
-                <span>
-                  Top SA: <strong className="text-slate-900">{dataset.summary.topSaName}</strong> (
-                  <span className="font-mono tabular-nums">
-                    {formatNum(dataset.summary.topSaAch)}%
-                  </span>
-                  )
-                </span>
+
+            <ol className="mt-2 space-y-1.5" aria-label="Daftar Ranking 1 sampai 3 KPI WISA">
+              {top3RankingItems.length > 0 ? (
+                top3RankingItems.map((item, idx) => {
+                  const pos = idx + 1;
+                  const badgeClass =
+                    pos === 1
+                      ? 'bg-emerald-600 text-white'
+                      : pos === 2
+                      ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                      : 'bg-slate-100 text-slate-700 border border-slate-200';
+                  const rowClass =
+                    pos === 1
+                      ? 'bg-emerald-50/80 border-emerald-200/80'
+                      : 'bg-white border-slate-200/70';
+
+                  return (
+                    <li
+                      key={item.id}
+                      title={`${item.detail} — Avg Ach ${formatNum(item.avgAch)}%`}
+                      className={`flex items-center justify-between gap-2 px-2 py-1 rounded-lg border ${rowClass}`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-black shrink-0 ${badgeClass}`}
+                        >
+                          {pos}
+                        </span>
+                        <span
+                          className={`text-xs font-bold tracking-tight truncate ${
+                            pos === 1 ? 'text-emerald-800' : 'text-slate-800'
+                          }`}
+                        >
+                          {item.label}
+                        </span>
+                      </div>
+                      <span
+                        className={`text-xs font-bold font-mono tabular-nums shrink-0 ${
+                          pos === 1 ? 'text-emerald-700' : 'text-slate-700'
+                        }`}
+                      >
+                        {formatNum(item.avgAch)}%
+                      </span>
+                    </li>
+                  );
+                })
               ) : (
-                <span>
-                  Temuan &lt;100%: <strong className="text-rose-600">{underTargetIssues.length}</strong>{' '}
-                  sel indikator
-                </span>
+                <li className="text-xs text-slate-400 py-2">Data ranking belum tersedia</li>
               )}
+            </ol>
+
+            <div className="mt-2 pt-2 border-t border-slate-200/70 text-[11px] text-slate-500 flex items-center justify-between">
+              <span>STO 100% Comply:</span>
+              <span className="font-bold font-mono tabular-nums text-emerald-700">
+                {fullComplyStoScoped}/{scopedStoRows.length} STO
+              </span>
             </div>
           </div>
         </div>

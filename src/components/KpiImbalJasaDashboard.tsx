@@ -29,6 +29,7 @@ import {
   BarChart3,
   Coins,
   ClipboardCheck,
+  Trophy,
 } from 'lucide-react';
 import { MonthKpiDataset, KpiSectorRow, KpiIndicatorSummaryRow } from '../types/kpiImbalJasa';
 import {
@@ -108,6 +109,13 @@ export default function KpiImbalJasaDashboard() {
     dataset.sectorRows.forEach((r) => areas.add(r.serviceArea));
     return Array.from(areas).sort();
   }, [dataset]);
+
+  // Top 3 Sectors sorted by rank ascending, then performance descending
+  const top3Sectors = useMemo(() => {
+    return [...dataset.sectorRows]
+      .sort((a, b) => a.rank - b.rank || b.perf - a.perf)
+      .slice(0, 3);
+  }, [dataset.sectorRows]);
 
   // Filtered and sorted sector rows
   const filteredRows = useMemo(() => {
@@ -461,25 +469,75 @@ export default function KpiImbalJasaDashboard() {
           </div>
         </div>
 
-        {/* Card 3: Top Sektor & Cakupan Area */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs flex flex-col justify-between">
+        {/* Card 3: List Ranking 1, 2, 3 Sektor & Cakupan Area */}
+        <div
+          className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs flex flex-col justify-between"
+          id="kpi-top3-ranking-card"
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Sektor Terbaik (Rank 1)</span>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+              Ranking Sektor (1–3)
+            </span>
             <span className="p-1.5 rounded-lg bg-amber-50 text-amber-600 border border-amber-200">
-              <Building2 className="w-4 h-4" />
+              <Trophy className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-3">
-            <div className="text-2xl font-black text-emerald-600 tracking-tight truncate">
-              {dataset.summary.topSektorName}
-            </div>
-            <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-700 font-semibold">
-              <span>Nilai Sektor: {dataset.summary.topSektorPerf.toFixed(2)}%</span>
-            </div>
-          </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-500 flex justify-between">
+
+          <ol className="mt-2.5 space-y-1.5" aria-label="Daftar Ranking 1 sampai 3 Sektor">
+            {top3Sectors.length > 0 ? (
+              top3Sectors.map((sector, idx) => {
+                const pos = idx + 1;
+                const badgeClass =
+                  pos === 1
+                    ? 'bg-emerald-600 text-white'
+                    : pos === 2
+                    ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                    : 'bg-slate-100 text-slate-700 border border-slate-200';
+                const rowClass =
+                  pos === 1
+                    ? 'bg-emerald-50/70 border-emerald-200/80'
+                    : 'bg-slate-50/70 border-slate-100';
+
+                return (
+                  <li
+                    key={sector.id}
+                    title={`${sector.sektor} (${sector.serviceArea}) — ${sector.perf.toFixed(2)}%`}
+                    className={`flex items-center justify-between gap-2 px-2 py-1 rounded-lg border ${rowClass}`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-black shrink-0 ${badgeClass}`}
+                      >
+                        {pos}
+                      </span>
+                      <span
+                        className={`text-xs font-extrabold tracking-tight truncate ${
+                          pos === 1 ? 'text-emerald-800' : 'text-slate-800'
+                        }`}
+                      >
+                        {sector.sektor}
+                      </span>
+                    </div>
+                    <span
+                      className={`text-xs font-bold font-mono tabular-nums shrink-0 ${
+                        pos === 1 ? 'text-emerald-700' : 'text-slate-700'
+                      }`}
+                    >
+                      {sector.perf.toFixed(2)}%
+                    </span>
+                  </li>
+                );
+              })
+            ) : (
+              <li className="text-xs text-slate-400 py-2">Data ranking belum tersedia</li>
+            )}
+          </ol>
+
+          <div className="mt-2.5 pt-2 border-t border-slate-100 text-[11px] text-slate-500 flex justify-between">
             <span>Cakupan:</span>
-            <span className="font-bold text-slate-700">16 Sektor ({serviceAreas.length} Area)</span>
+            <span className="font-bold text-slate-700">
+              {dataset.sectorRows.length} Sektor ({serviceAreas.length} Area)
+            </span>
           </div>
         </div>
       </div>

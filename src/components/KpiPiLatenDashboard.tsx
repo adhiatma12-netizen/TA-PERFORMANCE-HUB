@@ -28,6 +28,7 @@ import {
   Filter,
   X,
   Activity,
+  Trophy,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -307,6 +308,12 @@ export default function KpiPiLatenDashboard() {
   const sortedFilteredSektorEvaluations = useMemo(() => {
     return [...filteredSektorEvaluations].sort((a, b) => b.avgAch - a.avgAch);
   }, [filteredSektorEvaluations]);
+
+  const top3Sektors = useMemo(() => {
+    return [...sektorEvaluations]
+      .sort((a, b) => b.avgAch - a.avgAch || b.avgStar - a.avgStar)
+      .slice(0, 3);
+  }, [sektorEvaluations]);
 
   // Evaluation per Service Area (7 SA) with previous month comparison
   const saEvaluations = useMemo(() => {
@@ -802,40 +809,71 @@ export default function KpiPiLatenDashboard() {
             </div>
           </div>
 
-          {/* Card 4: Realisasi FBB Distric (Penentu Star) */}
-          <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/80">
+          {/* Card 4: List Ranking 1, 2, 3 Sektor */}
+          <div
+            className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 flex flex-col justify-between"
+            id="pi-laten-top3-ranking-card"
+          >
             <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>Indikator Penentu FBB (Distric)</span>
-              <Activity className="w-4 h-4 text-indigo-600" />
+              <span>Ranking Sektor (1–3)</span>
+              <Trophy className="w-4 h-4 text-amber-600" />
             </div>
-            <div className="mt-1.5 grid grid-cols-3 gap-2 font-mono tabular-nums">
-              <div>
-                <div className="text-[10px] text-slate-500">TTI Comply</div>
-                <div className="text-sm font-bold text-slate-900">
-                  {dataset.districRow.ttiCompliance.realDisplay}%
-                </div>
-              </div>
-              <div>
-                <div className="text-[10px] text-slate-500">TTR FFG</div>
-                <div
-                  className={`text-sm font-bold ${
-                    dataset.districRow.ttrFfgCompliance.ach < 100
-                      ? 'text-rose-600'
-                      : 'text-slate-900'
-                  }`}
-                >
-                  {dataset.districRow.ttrFfgCompliance.realDisplay}%
-                </div>
-              </div>
-              <div>
-                <div className="text-[10px] text-slate-500">PS/RE Ratio</div>
-                <div className="text-sm font-bold text-slate-900">
-                  {dataset.districRow.psReRatio.realDisplay}%
-                </div>
-              </div>
-            </div>
-            <div className="mt-1.5 text-xs text-slate-500">
-              EBIS (5 Indikator) & MBB (3 Indikator): <strong className="text-emerald-700">100% Comply</strong>
+
+            <ol className="mt-2 space-y-1.5" aria-label="Daftar Ranking 1 sampai 3 Sektor PI Laten">
+              {top3Sektors.length > 0 ? (
+                top3Sektors.map((item, idx) => {
+                  const pos = idx + 1;
+                  const badgeClass =
+                    pos === 1
+                      ? 'bg-emerald-600 text-white'
+                      : pos === 2
+                      ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                      : 'bg-slate-100 text-slate-700 border border-slate-200';
+                  const rowClass =
+                    pos === 1
+                      ? 'bg-emerald-50/80 border-emerald-200/80'
+                      : 'bg-white border-slate-200/70';
+
+                  return (
+                    <li
+                      key={`${item.serviceArea}-${item.sektor}`}
+                      title={`${item.sektor} (SA ${item.serviceArea}) — Avg Ach ${formatNum(item.avgAch)}%`}
+                      className={`flex items-center justify-between gap-2 px-2 py-1 rounded-lg border ${rowClass}`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-black shrink-0 ${badgeClass}`}
+                        >
+                          {pos}
+                        </span>
+                        <span
+                          className={`text-xs font-bold tracking-tight truncate ${
+                            pos === 1 ? 'text-emerald-800' : 'text-slate-800'
+                          }`}
+                        >
+                          {item.sektor}
+                        </span>
+                      </div>
+                      <span
+                        className={`text-xs font-bold font-mono tabular-nums shrink-0 ${
+                          pos === 1 ? 'text-emerald-700' : 'text-slate-700'
+                        }`}
+                      >
+                        {formatNum(item.avgAch)}%
+                      </span>
+                    </li>
+                  );
+                })
+              ) : (
+                <li className="text-xs text-slate-400 py-2">Data ranking belum tersedia</li>
+              )}
+            </ol>
+
+            <div className="mt-2 pt-2 border-t border-slate-200/70 text-[11px] text-slate-500 flex items-center justify-between">
+              <span>Cakupan:</span>
+              <span className="font-semibold text-slate-700">
+                {sektorEvaluations.length} Sektor ({dataset.summary.totalSto} STO)
+              </span>
             </div>
           </div>
         </div>
